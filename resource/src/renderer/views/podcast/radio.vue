@@ -182,7 +182,12 @@ defineOptions({
 });
 
 const { t } = useI18n();
-const { message } = createDiscreteApi(['message']);
+// 延迟初始化 message，避免 chunk 循环依赖导致 TDZ 错误（同 playlist.ts 的处理）
+let _message: ReturnType<typeof createDiscreteApi>['message'] | null = null;
+const getMessage = () => {
+  if (!_message) _message = createDiscreteApi(['message']).message;
+  return _message;
+};
 const route = useRoute();
 const playlistStore = usePlaylistStore();
 const playerStore = usePlayerStore();
@@ -214,7 +219,7 @@ const loadRadioDetail = async () => {
     currentRadio.value = res.data?.data || null;
   } catch (error) {
     console.error('获取电台详情失败:', error);
-    message.error(t('common.loadFailed'));
+    getMessage().error(t('common.loadFailed'));
   } finally {
     isLoading.value = false;
   }
@@ -278,7 +283,7 @@ const handlePlayAll = async () => {
 
   const total = currentRadio.value.programCount;
   try {
-    message.loading(t('common.loading'));
+    getMessage().loading(t('common.loading'));
     const { data } = await getDjProgram(radioId.value, total);
     const allPrograms = data.programs || [];
 
@@ -292,14 +297,14 @@ const handlePlayAll = async () => {
     }
   } catch (error) {
     console.error('获取全部节目失败:', error);
-    message.error(t('common.loadFailed'));
+    getMessage().error(t('common.loadFailed'));
   }
 };
 
 // 订阅/取消订阅
 const handleSubscribe = async () => {
   if (!userStore.user) {
-    message.warning(t('history.needLogin'));
+    getMessage().warning(t('history.needLogin'));
     return;
   }
 
@@ -320,10 +325,10 @@ const handleSubscribe = async () => {
       currentRadio.value.subCount = Math.max(0, currentRadio.value.subCount + (isSubed ? -1 : 1));
     }
 
-    message.success(isSubed ? t('podcast.unsubscribed') : t('podcast.subscribeSuccess'));
+    getMessage().success(isSubed ? t('podcast.unsubscribed') : t('podcast.subscribeSuccess'));
   } catch (error) {
     console.error('订阅操作失败:', error);
-    message.error(isSubed ? t('podcast.unsubscribeFailed') : t('podcast.subscribeFailed'));
+    getMessage().error(isSubed ? t('podcast.unsubscribeFailed') : t('podcast.subscribeFailed'));
   }
 };
 

@@ -21,7 +21,12 @@ import { getImgUrl } from '@/utils';
 import { getImageLinearBackground } from '@/utils/linearColor';
 import { readPlaybackProgress } from '@/utils/playerUtils';
 
-const { message } = createDiscreteApi(['message']);
+// 延迟初始化 message，避免 chunk 循环依赖导致 TDZ 错误（同 playlist.ts 的处理）
+let _message: ReturnType<typeof createDiscreteApi>['message'] | null = null;
+const getMessage = () => {
+  if (!_message) _message = createDiscreteApi(['message']).message;
+  return _message;
+};
 
 let reparseGeneration = 0;
 
@@ -258,7 +263,7 @@ export const playTrack = async (
       playerCore.playMusic.playLoading = false;
       audioService.pause();
       if (name !== 'AbortError') {
-        message.error(
+        getMessage().error(
           i18n.global.t(name === 'NotAllowedError' ? 'player.resumeFailed' : 'player.playFailed')
         );
       }
@@ -307,7 +312,7 @@ export const resumeCurrentSong = async (): Promise<boolean> => {
     core.userPlayIntent = false;
     core.playMusic.playLoading = false;
     console.error('[playbackController] 恢复播放失败:', error);
-    message.error(i18n.global.t('player.resumeFailed'));
+    getMessage().error(i18n.global.t('player.resumeFailed'));
     return false;
   }
 };
@@ -482,7 +487,7 @@ export const setupUrlExpiredHandler = (): void => {
     const core = await getPlayerCoreStore();
     if (gen !== getCurrentGeneration() || core.playMusic.id !== track.id) return;
     core.handlePause();
-    message.error(i18n.global.t('player.playFailed'));
+    getMessage().error(i18n.global.t('player.playFailed'));
   });
   audioService.on('play_request', resumeCurrentSong);
   const pauseCurrent = async () => {

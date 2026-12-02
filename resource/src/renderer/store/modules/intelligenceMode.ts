@@ -7,7 +7,12 @@ import { getLikedList } from '@/api/music';
 import type { Platform } from '@/types/music';
 import { getLocalStorageItem, setLocalStorageItem } from '@/utils/playerUtils';
 
-const { message } = createDiscreteApi(['message']);
+// 延迟初始化 message，避免 chunk 循环依赖导致 TDZ 错误（同 playlist.ts 的处理）
+let _message: ReturnType<typeof createDiscreteApi>['message'] | null = null;
+const getMessage = () => {
+  if (!_message) _message = createDiscreteApi(['message']).message;
+  return _message;
+};
 
 /**
  * 心动模式管理 Store
@@ -36,7 +41,7 @@ export const useIntelligenceModeStore = defineStore('intelligenceMode', () => {
 
     // 检查是否使用cookie登录
     if (!userStore.user || userStore.loginType !== 'cookie') {
-      message.warning(t('player.playBar.intelligenceMode.needCookieLogin'));
+      getMessage().warning(t('player.playBar.intelligenceMode.needCookieLogin'));
       return;
     }
 
@@ -52,7 +57,7 @@ export const useIntelligenceModeStore = defineStore('intelligenceMode', () => {
       );
 
       if (!favoritePlaylist) {
-        message.warning(t('player.playBar.intelligenceMode.noFavoritePlaylist'));
+        getMessage().warning(t('player.playBar.intelligenceMode.noFavoritePlaylist'));
         return;
       }
 
@@ -61,7 +66,7 @@ export const useIntelligenceModeStore = defineStore('intelligenceMode', () => {
       const likedIds = likedListRes.data?.ids || [];
 
       if (likedIds.length === 0) {
-        message.warning(t('player.playBar.intelligenceMode.noLikedSongs'));
+        getMessage().warning(t('player.playBar.intelligenceMode.noLikedSongs'));
         return;
       }
 
@@ -102,11 +107,11 @@ export const useIntelligenceModeStore = defineStore('intelligenceMode', () => {
         const { playTrack } = await import('@/services/playbackController');
         await playTrack(intelligenceSongs[0], true);
       } else {
-        message.error(t('player.playBar.intelligenceMode.failed'));
+        getMessage().error(t('player.playBar.intelligenceMode.failed'));
       }
     } catch (error) {
       console.error('心动模式播放失败:', error);
-      message.error(t('player.playBar.intelligenceMode.error'));
+      getMessage().error(t('player.playBar.intelligenceMode.error'));
     }
   };
 

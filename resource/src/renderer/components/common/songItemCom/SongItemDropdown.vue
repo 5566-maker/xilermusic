@@ -23,7 +23,12 @@ import { useUserStore } from '@/store';
 import type { SongResult } from '@/types/music';
 import { getImgUrl, isElectron } from '@/utils';
 
-const { message } = createDiscreteApi(['message']);
+// 延迟初始化 message，避免 chunk 循环依赖导致 TDZ 错误（同 playlist.ts 的处理）
+let _message: ReturnType<typeof createDiscreteApi>['message'] | null = null;
+const getMessage = () => {
+  if (!_message) _message = createDiscreteApi(['message']).message;
+  return _message;
+};
 
 const { t } = useI18n();
 
@@ -218,7 +223,7 @@ const handleSelect = (key: string | number) => {
       break;
     case 'addToPlaylist':
       if (!hasRealAuth.value) {
-        message.warning(t('songItem.message.addToPlaylistNeedLogin'));
+        getMessage().warning(t('songItem.message.addToPlaylistNeedLogin'));
         break;
       }
       openPlaylistDrawer?.(props.item.id);

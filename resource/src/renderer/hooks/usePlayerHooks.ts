@@ -10,7 +10,12 @@ import { useSettingsStore } from '@/store';
 import type { ILyric, ILyricText, IWordData, SongResult } from '@/types/music';
 import { parseLyrics as parseYrcLyrics } from '@/utils/yrcParser';
 
-const { message } = createDiscreteApi(['message']);
+// 延迟初始化 message，避免 chunk 循环依赖导致 TDZ 错误（同 playlist.ts 的处理）
+let _message: ReturnType<typeof createDiscreteApi>['message'] | null = null;
+const getMessage = () => {
+  if (!_message) _message = createDiscreteApi(['message']).message;
+  return _message;
+};
 
 /** 未配置音源提醒节流：切歌连播时不要每首都弹 */
 let noSourceHintAt = 0;
@@ -30,7 +35,7 @@ const warnIfNoSourceConfigured = (): void => {
     const hasResolvable = orderedProviders(enabled).some((p) => p.key !== 'netease');
     if (!hasResolvable) {
       noSourceHintAt = Date.now();
-      message.warning(i18n.global.t('player.reparse.noSourceConfigured'), { duration: 6000 });
+      getMessage().warning(i18n.global.t('player.reparse.noSourceConfigured'), { duration: 6000 });
     }
   } catch {
     // store 未就绪等场景不打扰播放链路

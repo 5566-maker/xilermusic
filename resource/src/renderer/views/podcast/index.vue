@@ -176,7 +176,12 @@ import { mapDjProgramToSongResult } from '@/utils/podcastUtils';
 defineOptions({ name: 'Podcast' });
 
 const { t } = useI18n();
-const { message } = createDiscreteApi(['message']);
+// 延迟初始化 message，避免 chunk 循环依赖导致 TDZ 错误（同 playlist.ts 的处理）
+let _message: ReturnType<typeof createDiscreteApi>['message'] | null = null;
+const getMessage = () => {
+  if (!_message) _message = createDiscreteApi(['message']).message;
+  return _message;
+};
 const router = useRouter();
 const route = useRoute();
 const playlistStore = usePlaylistStore();
@@ -243,7 +248,7 @@ const loadCategoryRadios = async (id: number, loadMore = false) => {
     categoryPage.value++;
   } catch (error) {
     console.error('获取分类电台失败:', error);
-    message.error(t('common.loadFailed'));
+    getMessage().error(t('common.loadFailed'));
   } finally {
     categoryLoading.value = false;
     categoryLoadingMore.value = false;
