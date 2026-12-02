@@ -2,10 +2,10 @@ import { cloneDeep, isArray, mergeWith } from 'lodash';
 import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
 
-import setDataDefault from '@/../main/set.json';
+import setDataDefault from '@/store/defaultSettings.json';
 import homeRouter from '@/router/home';
 import { useMenuStore } from '@/store/modules/menu';
-import { isElectron } from '@/utils';
+import {  } from '@/utils';
 import {
   applyTheme,
   getCurrentTheme,
@@ -14,14 +14,11 @@ import {
   watchSystemTheme
 } from '@/utils/theme';
 
-import { type AppUpdateState,createDefaultAppUpdateState } from '../../../shared/appUpdate';
 
 export const useSettingsStore = defineStore('settings', () => {
   const theme = ref<ThemeType>(getCurrentTheme());
   const isMobile = ref(false);
   const isMiniMode = ref(false);
-  const showUpdateModal = ref(false);
-  const appUpdateState = ref<AppUpdateState>(createDefaultAppUpdateState());
   const showArtistDrawer = ref(false);
   const currentArtistId = ref<number | null>(null);
   const systemFonts = ref<{ label: string; value: string }[]>([
@@ -43,20 +40,14 @@ export const useSettingsStore = defineStore('settings', () => {
       ...data
     };
 
-    if (isElectron) {
-      window.electron.ipcRenderer.send('set-store-value', 'set', cloneDeep(mergedData));
-    } else {
-      localStorage.setItem('appSettings', JSON.stringify(cloneDeep(mergedData)));
-    }
+    localStorage.setItem('appSettings', JSON.stringify(cloneDeep(mergedData)));
     setData.value = cloneDeep(mergedData);
   };
 
   // 初始化时先从存储中读取设置
   const getInitialSettings = () => {
     // 从存储中获取保存的设置
-    const savedSettings = isElectron
-      ? window.electron.ipcRenderer.sendSync('get-store-value', 'set')
-      : JSON.parse(localStorage.getItem('appSettings') || '{}');
+    const savedSettings = JSON.parse(localStorage.getItem('appSettings') || '{}');
 
     // 自定义合并策略：如果是数组，直接使用源数组（覆盖默认值）
     const customizer = (_objValue: any, srcValue: any) => {
@@ -146,14 +137,6 @@ export const useSettingsStore = defineStore('settings', () => {
     isMiniMode.value = value;
   };
 
-  const setShowUpdateModal = (value: boolean) => {
-    showUpdateModal.value = value;
-  };
-
-  const setAppUpdateState = (value: AppUpdateState) => {
-    appUpdateState.value = value;
-  };
-
   const setShowArtistDrawer = (show: boolean) => {
     showArtistDrawer.value = show;
     if (!show) {
@@ -181,9 +164,6 @@ export const useSettingsStore = defineStore('settings', () => {
 
   const setLanguage = (language: string) => {
     setSetData({ language });
-    if (isElectron) {
-      window.electron.ipcRenderer.send('change-language', language);
-    }
   };
 
   const initializeSettings = () => {
@@ -202,17 +182,6 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   };
 
-  const initializeSystemFonts = async () => {
-    if (!isElectron) return;
-    if (systemFonts.value.length > 1) return;
-
-    try {
-      const fonts = await window.api.invoke('get-system-fonts');
-      setSystemFonts(fonts);
-    } catch (error) {
-      console.error('获取系统字体失败:', error);
-    }
-  };
 
   // 计算移动端状态的函数
   const calculateMobileStatus = () => {
@@ -269,8 +238,6 @@ export const useSettingsStore = defineStore('settings', () => {
     theme,
     isMobile,
     isMiniMode,
-    showUpdateModal,
-    appUpdateState,
     showArtistDrawer,
     currentArtistId,
     systemFonts,
@@ -279,8 +246,6 @@ export const useSettingsStore = defineStore('settings', () => {
     toggleTheme,
     setAutoTheme,
     setMiniMode,
-    setShowUpdateModal,
-    setAppUpdateState,
     setShowArtistDrawer,
     setCurrentArtistId,
     setSystemFonts,
@@ -288,7 +253,6 @@ export const useSettingsStore = defineStore('settings', () => {
     setLanguage,
     initializeSettings,
     initializeTheme,
-    initializeSystemFonts,
     setCustomApiPlugin
   };
 });

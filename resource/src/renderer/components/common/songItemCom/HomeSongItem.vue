@@ -72,8 +72,6 @@
       @update:show="showDropdown = $event"
       @play="onPlayMusic"
       @play-next="handlePlayNext"
-      @download="downloadMusic"
-      @download-lyric="downloadLyric(item)"
       @toggle-favorite="toggleFavorite"
       @toggle-dislike="toggleDislike"
       @remove="$emit('remove-song', $event)"
@@ -127,8 +125,6 @@ const {
   handlePlayNext,
   handleMenuClick,
   handleArtistClick,
-  downloadMusic,
-  downloadLyric
 } = useSongItem(props);
 
 const onPlayMusic = () => {

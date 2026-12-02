@@ -38,17 +38,7 @@
           <playback-tab />
         </div>
 
-        <div v-show="currentSection === 'application'" class="animate-fade-in">
-          <application-tab />
-        </div>
 
-        <div v-show="currentSection === 'network'" class="animate-fade-in">
-          <network-tab />
-        </div>
-
-        <div v-show="currentSection === 'system'" class="animate-fade-in">
-          <system-tab />
-        </div>
 
         <div v-show="currentSection === 'about'" class="animate-fade-in">
           <about-tab />
@@ -71,15 +61,10 @@ import PlayBottom from '@/components/common/PlayBottom.vue';
 import { useSettingsStore } from '@/store/modules/settings';
 import { isElectron } from '@/utils';
 
-import config from '../../../../package.json';
-import { createDefaultAppUpdateState } from '../../../shared/appUpdate';
 import { SETTINGS_DATA_KEY, SETTINGS_DIALOG_KEY, SETTINGS_MESSAGE_KEY } from './keys';
 import AboutTab from './tabs/AboutTab.vue';
-import ApplicationTab from './tabs/ApplicationTab.vue';
 import BasicTab from './tabs/BasicTab.vue';
-import NetworkTab from './tabs/NetworkTab.vue';
 import PlaybackTab from './tabs/PlaybackTab.vue';
-import SystemTab from './tabs/SystemTab.vue';
 
 const settingsStore = useSettingsStore();
 const message = useMessage();
@@ -134,9 +119,6 @@ type SettingSectionConfig = {
 const settingSections: SettingSectionConfig[] = [
   { id: 'basic' },
   { id: 'playback' },
-  { id: 'application', electron: true },
-  { id: 'network', electron: true },
-  { id: 'system', electron: true },
   { id: 'about' }
 ];
 
@@ -153,9 +135,6 @@ const currentSection = ref('basic');
 
 // ==================== 初始化 ====================
 onMounted(() => {
-  if (isElectron && settingsStore.appUpdateState.currentVersion === '') {
-    settingsStore.setAppUpdateState(createDefaultAppUpdateState(config.version));
-  }
   if (setData.value.proxyConfig) {
     // proxy form init moved to NetworkTab
   }

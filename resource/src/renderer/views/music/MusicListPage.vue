@@ -154,13 +154,6 @@
                 class="h-8 w-[1px] bg-neutral-200 dark:bg-neutral-800 mx-1 hidden md:block"
               ></div>
 
-              <button
-                v-if="!isSelecting && isElectron"
-                class="action-btn-icon w-10 h-10 rounded-full flex items-center justify-center bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
-                @click="startSelect"
-              >
-                <i class="ri-checkbox-multiple-line text-lg" />
-              </button>
 
               <div
                 v-if="isSelecting"
@@ -173,14 +166,6 @@
                 >
                   {{ t('common.selectAll') }}
                 </n-checkbox>
-                <button
-                  class="px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-all"
-                  :disabled="selectedSongs.length === 0 || isDownloading"
-                  @click="handleBatchDownload"
-                >
-                  <i class="ri-download-line mr-1" />
-                  {{ t('favorite.download', { count: selectedSongs.length }) }}
-                </button>
                 <button
                   class="px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-all"
                   :disabled="selectedSongs.length === 0"
@@ -341,7 +326,6 @@ import {
   updatePlaylistTracks
 } from '@/api/music';
 import SongItem from '@/components/common/SongItem.vue';
-import { useDownload } from '@/hooks/useDownload';
 import { useScrollTitle } from '@/hooks/useScrollTitle';
 import { useMusicStore, usePlayerStore, useRecommendStore, useUserStore } from '@/store';
 import { usePlayHistoryStore } from '@/store/modules/playHistory';
@@ -471,7 +455,6 @@ const isFullPlaylistLoaded = ref(false);
 
 const isSelecting = ref(false);
 const selectedSongs = ref<number[]>([]);
-const { isDownloading, batchDownloadMusic } = useDownload();
 
 const isCompactLayout = ref(
   isMobile.value ? false : localStorage.getItem('musicListLayout') === 'compact'
@@ -778,10 +761,6 @@ const toggleCollect = async () => {
   }
 };
 
-const startSelect = () => {
-  isSelecting.value = true;
-  selectedSongs.value = [];
-};
 const cancelSelect = () => {
   isSelecting.value = false;
   selectedSongs.value = [];
@@ -799,13 +778,6 @@ const isIndeterminate = computed(
 );
 const handleSelectAll = (checked: boolean) => {
   selectedSongs.value = checked ? filteredSongs.value.map((s) => s.id as number) : [];
-};
-const handleBatchDownload = async () => {
-  const list = selectedSongs.value
-    .map((id) => filteredSongs.value.find((s) => s.id === id))
-    .filter((s) => s) as SongResult[];
-  await batchDownloadMusic(list);
-  cancelSelect();
 };
 
 const handleAddToPlaylist = () => {

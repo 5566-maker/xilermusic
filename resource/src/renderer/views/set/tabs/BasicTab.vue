@@ -165,24 +165,6 @@
       </template>
     </setting-item>
 
-    <setting-item v-if="isElectron" :title="t('settings.basic.gpuAcceleration')">
-      <template #description>
-        <div class="text-sm text-gray-500 mb-2">
-          {{ t('settings.basic.gpuAccelerationDesc') }}
-        </div>
-        <div v-if="gpuAccelerationChanged" class="text-xs text-amber-500">
-          <i class="ri-information-line mr-1"></i>
-          {{ t('settings.basic.gpuAccelerationRestart') }}
-        </div>
-      </template>
-      <n-switch
-        v-model:value="setData.enableGpuAcceleration"
-        @update:value="handleGpuAccelerationChange"
-      >
-        <template #checked><i class="ri-cpu-line"></i></template>
-        <template #unchecked><i class="ri-cpu-line"></i></template>
-      </n-switch>
-    </setting-item>
 
     <cookie-settings-modal
       v-model:show="showTokenModal"
@@ -193,7 +175,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, inject, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, h, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getUserDetail } from '@/api/login';
@@ -232,20 +214,7 @@ const handleAutoThemeChange = (value: boolean) => {
   settingsStore.setAutoTheme(value);
 };
 
-const gpuAccelerationChanged = ref(false);
 
-const handleGpuAccelerationChange = (enabled: boolean) => {
-  try {
-    if (window.electron) {
-      window.electron.ipcRenderer.send('update-gpu-acceleration', enabled);
-      gpuAccelerationChanged.value = true;
-      message.info(t('settings.basic.gpuAccelerationChangeSuccess'));
-    }
-  } catch (error) {
-    console.error('GPU加速设置更新失败:', error);
-    message.error(t('settings.basic.gpuAccelerationChangeError'));
-  }
-};
 
 const translationEngineOptions = computed(() => [
   { label: t('settings.translationEngineOptions.none'), value: 'none' },
@@ -330,24 +299,5 @@ watch(
   { immediate: true }
 );
 
-onMounted(() => {
-  if (window.electron) {
-    window.electron.ipcRenderer.on('gpu-acceleration-updated', (_, enabled: boolean) => {
-      console.log('GPU加速设置已更新:', enabled);
-      gpuAccelerationChanged.value = true;
-    });
 
-    window.electron.ipcRenderer.on('gpu-acceleration-update-error', (_, errorMessage: string) => {
-      console.error('GPU加速设置更新错误:', errorMessage);
-      gpuAccelerationChanged.value = false;
-    });
-  }
-});
-
-onUnmounted(() => {
-  if (window.electron) {
-    window.electron.ipcRenderer.removeAllListeners?.('gpu-acceleration-updated');
-    window.electron.ipcRenderer.removeAllListeners?.('gpu-acceleration-update-error');
-  }
-});
 </script>

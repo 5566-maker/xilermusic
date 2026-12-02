@@ -9,14 +9,12 @@ import { getImageBackground } from '@/utils/linearColor';
 
 import { dislikeRecommendedSong } from '../api/music';
 import { useArtist } from './useArtist';
-import { useDownload } from './useDownload';
 
 export function useSongItem(props: { item: SongResult; canRemove?: boolean }) {
   const { t } = useI18n();
   const playerStore = usePlayerStore();
   const recommendStore = useRecommendStore();
   const message = useMessage();
-  const { downloadMusic, downloadLyric } = useDownload();
   const { navigateToArtist } = useArtist();
 
   // 状态变量
@@ -220,7 +218,5 @@ export function useSongItem(props: { item: SongResult; canRemove?: boolean }) {
     handleArtistClick,
     handleMouseEnter,
     handleMouseLeave,
-    downloadMusic,
-    downloadLyric
   };
 }

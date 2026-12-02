@@ -44,13 +44,6 @@
             {{ t('favorite.importSongs') }}
           </button>
 
-          <button
-            class="h-9 px-4 rounded-full bg-primary/10 hover:bg-primary text-primary hover:text-white text-xs font-medium transition-all duration-300 flex items-center gap-1.5"
-            @click="startSelect"
-          >
-            <i class="ri-checkbox-multiple-line text-sm"></i>
-            {{ t('favorite.batchDownload') }}
-          </button>
         </template>
 
         <!-- Selection Controls -->
@@ -68,14 +61,6 @@
           </n-checkbox>
           <div class="h-3 w-px bg-gray-200 dark:bg-neutral-700 mx-1"></div>
           <div class="flex items-center gap-2">
-            <button
-              class="h-6 px-3 rounded-full bg-primary text-white text-xs font-medium hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
-              :disabled="selectedSongs.length === 0"
-              @click="handleBatchDownload"
-            >
-              <i class="ri-download-line"></i>
-              {{ t('favorite.download', { count: selectedSongs.length }) }}
-            </button>
             <button
               class="h-6 px-3 rounded-full bg-gray-100 dark:bg-neutral-700 text-gray-600 dark:text-gray-300 text-xs font-medium hover:bg-gray-200 dark:hover:bg-neutral-600 transition-colors"
               @click="cancelSelect"
@@ -167,7 +152,6 @@ import { useRouter } from 'vue-router';
 
 import { getMusicDetail } from '@/api/music';
 import SongItem from '@/components/common/SongItem.vue';
-import { useDownload } from '@/hooks/useDownload';
 import { useProgressiveRender } from '@/hooks/useProgressiveRender';
 import { usePlayerStore } from '@/store';
 import type { SongResult } from '@/types/music';
@@ -208,13 +192,8 @@ const handleScroll = (e: Event) => {
 // 多选相关
 const isSelecting = ref(false);
 const selectedSongs = ref<number[]>([]);
-const { batchDownloadMusic } = useDownload();
 
 // 开始多选
-const startSelect = () => {
-  isSelecting.value = true;
-  selectedSongs.value = [];
-};
 
 // 取消多选
 const cancelSelect = () => {
@@ -232,14 +211,6 @@ const handleSelect = (songId: number, selected: boolean) => {
 };
 
 // 批量下载
-const handleBatchDownload = async () => {
-  const selectedSongsList = selectedSongs.value
-    .map((songId) => favoriteSongs.value.find((s) => s.id === songId))
-    .filter((song) => song) as SongResult[];
-
-  await batchDownloadMusic(selectedSongsList);
-  cancelSelect();
-};
 
 // 排序相关
 const isDescending = ref(true);

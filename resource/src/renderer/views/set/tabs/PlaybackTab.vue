@@ -36,16 +36,6 @@
         </s-btn>
       </setting-item>
 
-      <setting-item
-        v-if="platform === 'darwin'"
-        :title="t('settings.playback.showStatusBar')"
-        :description="t('settings.playback.showStatusBarContent')"
-      >
-        <n-switch v-model:value="setData.showTopAction">
-          <template #checked>{{ t('common.on') }}</template>
-          <template #unchecked>{{ t('common.off') }}</template>
-        </n-switch>
-      </setting-item>
 
       <setting-item
         :title="t('settings.playback.autoPlay')"
@@ -76,13 +66,6 @@
         </n-switch>
       </setting-item>
 
-      <setting-item
-        v-if="isElectron"
-        :title="t('settings.playback.audioDevice')"
-        :description="t('settings.playback.audioDeviceDesc')"
-      >
-        <audio-device-settings />
-      </setting-item>
     </setting-section>
 
     <div
@@ -116,10 +99,8 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import AudioDeviceSettings from '@/components/settings/AudioDeviceSettings.vue';
 import MusicSourceSettings from '@/components/settings/MusicSourceSettings.vue';
 import { type Platform } from '@/types/music';
-import { isElectron } from '@/utils';
 import { LYRIC_CONFIG_CHANGE_EVENT, readLyricConfig, writeLyricConfig } from '@/utils/lyricConfig';
 
 import { SETTINGS_DATA_KEY } from '../keys';
@@ -138,7 +119,6 @@ const memberLinks = [
 
 const { t } = useI18n();
 const setData = inject(SETTINGS_DATA_KEY)!;
-const platform = window.electron ? window.electron.ipcRenderer.sendSync('get-platform') : 'web';
 
 const showMusicSourcesModal = ref(false);
 

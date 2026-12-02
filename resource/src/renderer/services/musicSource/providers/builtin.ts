@@ -107,8 +107,6 @@ const UNBLOCK_PLATFORMS = [
   { key: 'pyncmd', name: 'pyncmd', icon: 'ri-netease-cloud-music-fill', color: '#ec4141' }
 ] as const;
 
-const UNBLOCK_TIMEOUT = 15000;
-
 const createUnblockProvider = (
   platform: (typeof UNBLOCK_PLATFORMS)[number]
 ): MusicSourceProvider => ({
@@ -119,14 +117,7 @@ const createUnblockProvider = (
   color: platform.color,
   builtin: true,
   available: true,
-  resolve: async (song: SongResult, _quality: string) => {
-    const result = await Promise.race([
-      window.api.unblockMusic(song.id as number, { ...song }, [platform.key]),
-      new Promise((resolve) => setTimeout(() => resolve(null), UNBLOCK_TIMEOUT))
-    ]);
-    const url = extractLegacyUrl(result);
-    return url ? toMediaSource(url) : null;
-  }
+  resolve: async () => null
 });
 
 export const unblockProviders: MusicSourceProvider[] = UNBLOCK_PLATFORMS.map(createUnblockProvider);

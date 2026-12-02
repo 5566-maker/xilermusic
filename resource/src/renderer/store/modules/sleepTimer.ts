@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
-import i18n from '@/../i18n/renderer';
 import { usePlayerCoreStore } from '@/store/modules/playerCore';
 import { getLocalStorageItem, setLocalStorageItem } from '@/utils/playerUtils';
 
@@ -174,13 +173,6 @@ export const useSleepTimerStore = defineStore('sleepTimer', () => {
     playerCore.handlePause();
     clearSleepTimer();
 
-    // 发送通知
-    if (window.electron?.ipcRenderer) {
-      window.electron.ipcRenderer.send('show-notification', {
-        title: i18n.global.t('player.sleepTimer.timerEnded'),
-        body: i18n.global.t('player.sleepTimer.playbackStopped')
-      });
-    }
   };
 
   /**

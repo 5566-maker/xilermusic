@@ -24,8 +24,6 @@
       @update:show="showDropdown = $event"
       @play="handlePlay(item)"
       @play-next="handlePlayNext"
-      @download="downloadMusic(item)"
-      @download-lyric="downloadLyric(item)"
       @toggle-favorite="toggleFavorite"
       @toggle-dislike="toggleDislike"
       @remove="$emit('remove-song', $event)"
@@ -72,8 +70,6 @@ const {
   handleArtistClick,
   handleMouseEnter,
   handleMouseLeave,
-  downloadMusic,
-  downloadLyric
 } = useSongItem(props);
 
 // 处理图片加载

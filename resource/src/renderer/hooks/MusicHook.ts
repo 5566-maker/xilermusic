@@ -1,18 +1,15 @@
-import { cloneDeep } from 'lodash';
-import { computed, type ComputedRef, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, type ComputedRef, nextTick, ref, watch } from 'vue';
 
 import useIndexedDB from '@/hooks/IndexDBHook';
 import { audioService } from '@/services/audioService';
 import { playbackRequestManager } from '@/services/playbackRequestManager';
 import type { usePlayerStore } from '@/store';
 import type { Artist, ILyricText, SongResult } from '@/types/music';
-import { isElectron } from '@/utils';
 import { getTextColors } from '@/utils/linearColor';
 import { savePlaybackProgress } from '@/utils/playerUtils';
 import { isEditableTarget } from '@/utils/shortcutKeyboard';
 import { parseLyrics } from '@/utils/yrcParser';
 
-const windowData = window as any;
 
 // 全局 playerStore 引用，通过 initMusicHook 函数注入
 let playerStore: ReturnType<typeof usePlayerStore> | null = null;
@@ -32,7 +29,6 @@ export const initMusicHook = (store: ReturnType<typeof usePlayerStore>): void =>
   setupKeyboardListeners();
   setupMusicWatchers();
   setupCorrectionTimeWatcher();
-  setupPlayStateWatcher();
   setupAudioListeners();
 };
 
@@ -50,17 +46,14 @@ export const allTime = ref(0); // 总播放时间
 export const nowIndex = ref(0); // 当前播放歌词
 export const currentLrcProgress = ref(0); // 来存储当前歌词的进度
 export const sound = ref<HTMLAudioElement | null>(audioService.getCurrentSound());
-export const isLyricWindowOpen = ref(false); // 新增状态
 export const textColors = ref<any>(getTextColors());
 
 // 这些 computed 属性需要在初始化后创建
 export let playMusic: ComputedRef<SongResult>;
 export let artistList: ComputedRef<Artist[]>;
 
-let lastIndex = -1;
 
 // 缓存平台信息，避免每次歌词变化时同步 IPC 调用
-const cachedPlatform = isElectron ? window.electron.ipcRenderer.sendSync('get-platform') : 'web';
 
 export const musicDB = await useIndexedDB(
   'musicDB',
@@ -197,17 +190,7 @@ const ensureLyricsLoaded = async (force = false) => {
       console.error('翻译歌词失败，使用原始歌词：', e);
     }
   } else {
-    const url = playMusic.value.playMusicUrl;
     try {
-      if (isElectron && url?.startsWith('local:///')) {
-        let filePath = decodeURIComponent(url.replace('local:///', ''));
-        if (/^\/[a-zA-Z]:\//.test(filePath)) filePath = filePath.slice(1);
-        const embeddedLyrics = await window.api.getEmbeddedLyrics(filePath);
-        if (!isCurrent()) return;
-        if (embeddedLyrics) {
-          result = await parseLyricsString(embeddedLyrics);
-        }
-      }
       if (!isCurrent()) return;
       if (!result.lrcArray.length) {
         const { loadLrc } = await import('@/hooks/usePlayerHooks');
@@ -222,9 +205,6 @@ const ensureLyricsLoaded = async (force = false) => {
   lrcArray.value = result.lrcArray;
   lrcTimeArray.value = result.lrcTimeArray;
   nowIndex.value = getLrcIndex(nowTime.value);
-  if (isElectron && isLyricWindowOpen.value) {
-    sendLyricToWin();
-  }
 };
 
 const setupMusicWatchers = () => {
@@ -236,7 +216,6 @@ const setupMusicWatchers = () => {
     async (newId, oldId) => {
       if (newId !== oldId) {
         nowIndex.value = 0;
-        lastIndex = -1;
         nowTime.value = 0;
         allTime.value = (store.playMusic.dt || 0) / 1000;
         currentLrcProgress.value = 0;
@@ -274,7 +253,6 @@ const setupAudioListeners = () => {
   let interval: number | null = null;
   // 播放状态恢复定时器：当 interval 因异常被清除时，自动恢复
   let recoveryTimer: number | null = null;
-  let lyricThrottleCounter = 0;
   let lastSavedProgress = 0;
 
   const clearInterval = () => {
@@ -325,15 +303,6 @@ const setupAudioListeners = () => {
         if (newIndex !== nowIndex.value) {
           nowIndex.value = newIndex;
           currentLrcProgress.value = 0; // 换行时重置进度
-          if (isElectron && isLyricWindowOpen.value) {
-            sendLyricToWin();
-          }
-        }
-        if (isElectron && lrcArray.value[nowIndex.value]) {
-          if (lastIndex !== nowIndex.value) {
-            sendTrayLyric(nowIndex.value);
-            lastIndex = nowIndex.value;
-          }
         }
 
         // === 逐字歌词行内进度 ===
@@ -346,21 +315,6 @@ const setupAudioListeners = () => {
         }
 
         // === 节流发送轻量歌词进度更新（每 ~200ms / 约每 4 个 tick）===
-        lyricThrottleCounter++;
-        if (isElectron && isLyricWindowOpen.value && lyricThrottleCounter % 4 === 0) {
-          try {
-            window.api.sendLyric(
-              JSON.stringify({
-                type: 'update',
-                nowIndex: nowIndex.value,
-                nowTime: nowTime.value,
-                isPlay: getPlayerStore().play
-              })
-            );
-          } catch {
-            // 忽略发送失败
-          }
-        }
 
         // === localStorage 进度保存（每 ~2 秒）===
         if (
@@ -373,14 +327,6 @@ const setupAudioListeners = () => {
           }
         }
 
-        // === MPRIS 进度更新（每 ~1 秒）===
-        if (isElectron && lyricThrottleCounter % 20 === 0) {
-          try {
-            window.electron.ipcRenderer.send('mpris-position-update', currentTime);
-          } catch {
-            // 忽略发送失败
-          }
-        }
       } catch (error) {
         console.error('进度更新 interval 出错:', error);
         // 出错时不清除 interval，让下一次 tick 继续尝试
@@ -429,18 +375,11 @@ const setupAudioListeners = () => {
         if (typeof currentTime === 'number' && !Number.isNaN(currentTime)) {
           nowTime.value = currentTime;
 
-          // === MPRIS seek 时同步进度 ===
-          if (isElectron) {
-            window.electron.ipcRenderer.send('mpris-position-update', currentTime);
-          }
 
           // 检查是否需要更新歌词
           const newIndex = getLrcIndex(nowTime.value);
           if (newIndex !== nowIndex.value) {
             nowIndex.value = newIndex;
-            if (isElectron && isLyricWindowOpen.value) {
-              sendLyricToWin();
-            }
           }
         }
       }
@@ -472,9 +411,6 @@ const setupAudioListeners = () => {
   // 监听播放
   audioService.on('play', () => {
     getPlayerStore().setIsPlay(true);
-    if (isElectron) {
-      window.api.sendSong(cloneDeep(getPlayerStore().playMusic));
-    }
     // 兜底: 重启后首次点播放时 lrcArray 仍为空则主动加载
     if (lrcArray.value.length === 0 && playMusic.value?.id) {
       ensureLyricsLoaded();
@@ -487,9 +423,6 @@ const setupAudioListeners = () => {
     console.log('音频暂停事件触发');
     getPlayerStore().setIsPlay(false);
     clearInterval();
-    if (isElectron && isLyricWindowOpen.value) {
-      sendLyricToWin();
-    }
   });
 
   // 监听结束
@@ -679,247 +612,9 @@ export const getLrcTimeRange = (index: number) => ({
   nextTime: lrcTimeArray.value[index + 1]
 });
 
-// 监听歌词数组变化，当切换歌曲时重新初始化歌词窗口
-watch(
-  () => lrcArray.value,
-  (newLrcArray) => {
-    if (newLrcArray.length > 0 && isElectron && isLyricWindowOpen.value) {
-      sendLyricToWin();
-    }
-  }
-);
-
-// 发送歌词更新数据
-export const sendLyricToWin = () => {
-  if (!isElectron || !isLyricWindowOpen.value) {
-    return;
-  }
-
-  // 检查是否有播放的歌曲
-  if (!playMusic.value || !playMusic.value.id) {
-    return;
-  }
-
-  try {
-    // 记录歌词发送状态
-    if (lrcArray.value && lrcArray.value.length > 0) {
-      const nowIndex = getLrcIndex(nowTime.value);
-      // 构建完整的歌词更新数据
-      const updateData = {
-        type: 'full',
-        nowIndex,
-        nowTime: nowTime.value,
-        startCurrentTime: lrcTimeArray.value[nowIndex] || 0,
-        nextTime: lrcTimeArray.value[nowIndex + 1] || 0,
-        isPlay: getPlayerStore().play,
-        lrcArray: lrcArray.value,
-        lrcTimeArray: lrcTimeArray.value,
-        allTime: allTime.value,
-        playMusic: playMusic.value
-      };
-
-      // 发送数据到歌词窗口
-      window.api.sendLyric(JSON.stringify(updateData));
-    } else {
-      console.log('No lyric data available, sending empty lyric message');
-
-      // 发送没有歌词的提示
-      const emptyLyricData = {
-        type: 'empty',
-        nowIndex: 0,
-        nowTime: nowTime.value,
-        startCurrentTime: 0,
-        nextTime: 0,
-        isPlay: getPlayerStore().play,
-        lrcArray: [{ text: '当前歌曲暂无歌词', trText: '' }],
-        lrcTimeArray: [0],
-        allTime: allTime.value,
-        playMusic: playMusic.value
-      };
-      window.api.sendLyric(JSON.stringify(emptyLyricData));
-    }
-  } catch (error) {
-    console.error('Error sending lyric update:', error);
-  }
-};
-
-// 发送歌词到系统托盘歌词（TrayLyric）
-const sendTrayLyric = (index: number) => {
-  if (!isElectron || cachedPlatform !== 'linux') return;
-
-  try {
-    const lyric = lrcArray.value[index];
-    if (!lyric) return;
-
-    const currentTime = lrcTimeArray.value[index] || 0;
-    const nextTime = lrcTimeArray.value[index + 1] || currentTime + 3;
-    const duration = nextTime - currentTime;
-
-    const lrcObj = JSON.stringify({
-      content: lyric.text || '',
-      time: duration.toFixed(1),
-      sender: 'XilerMusic'
-    });
-
-    window.electron.ipcRenderer.send('tray-lyric-update', lrcObj);
-  } catch (error) {
-    console.error('[TrayLyric] Failed to send:', error);
-  }
-};
-
-// 歌词同步定时器
-let lyricSyncInterval: any = null;
-
-// 开始歌词同步
-const startLyricSync = () => {
-  // 清除已有的定时器
-  if (lyricSyncInterval) {
-    clearInterval(lyricSyncInterval);
-  }
-
-  // 每秒同步一次歌词数据
-  lyricSyncInterval = setInterval(() => {
-    if (isElectron && isLyricWindowOpen.value && getPlayerStore().play && playMusic.value?.id) {
-      // 发送当前播放进度的更新
-      try {
-        const updateData = {
-          type: 'update',
-          nowIndex: getLrcIndex(nowTime.value),
-          nowTime: nowTime.value,
-          isPlay: getPlayerStore().play
-        };
-        window.api.sendLyric(JSON.stringify(updateData));
-      } catch (error) {
-        console.error('发送歌词进度更新失败:', error);
-      }
-    }
-  }, 1000);
-};
-
-// 停止歌词同步
-const stopLyricSync = () => {
-  if (lyricSyncInterval) {
-    clearInterval(lyricSyncInterval);
-    lyricSyncInterval = null;
-  }
-};
-
-export const openLyric = async () => {
-  if (!isElectron) return;
-
-  if (!playMusic.value || !playMusic.value.id) {
-    console.log('没有正在播放的歌曲，无法打开歌词窗口');
-    return;
-  }
-
-  isLyricWindowOpen.value = !isLyricWindowOpen.value;
-  if (isLyricWindowOpen.value) {
-    window.api.openLyric();
-
-    // 先发"加载中"占位, 防止窗口启动期间显示"无歌词"
-    if (!lrcArray.value || lrcArray.value.length === 0) {
-      const emptyLyricData = {
-        type: 'empty',
-        nowIndex: 0,
-        nowTime: nowTime.value,
-        startCurrentTime: 0,
-        nextTime: 0,
-        isPlay: getPlayerStore().play,
-        lrcArray: [{ text: '加载歌词中...', trText: '' }],
-        lrcTimeArray: [0],
-        allTime: allTime.value,
-        playMusic: playMusic.value
-      };
-      window.api.sendLyric(JSON.stringify(emptyLyricData));
-
-      // 关键: 主动加载歌词, 不依赖 watcher
-      // (重启场景下 playerCore.playMusic 整体替换可能未触发 lyric watcher)
-      await ensureLyricsLoaded(true);
-    } else {
-      sendLyricToWin();
-    }
-
-    // 延迟重发, 防窗口加载慢丢消息
-    setTimeout(() => {
-      if (isLyricWindowOpen.value) {
-        sendLyricToWin();
-      }
-    }, 500);
-
-    // 启动歌词同步
-    startLyricSync();
-  } else {
-    closeLyric();
-    // 停止歌词同步
-    stopLyricSync();
-  }
-};
-
-// 修改closeLyric函数，确保停止定时同步
-export const closeLyric = () => {
-  if (!isElectron) return;
-  isLyricWindowOpen.value = false; // 确保状态更新
-  windowData.electron.ipcRenderer.send('close-lyric');
-
-  // 停止歌词同步
-  stopLyricSync();
-};
-
-// 设置播放状态监听器
-const setupPlayStateWatcher = () => {
-  // 在组件挂载时设置对播放状态的监听
-  watch(
-    () => getPlayerStore().play,
-    (isPlaying) => {
-      // 如果歌词窗口打开，根据播放状态控制同步
-      if (isElectron && isLyricWindowOpen.value) {
-        if (isPlaying) {
-          startLyricSync();
-        } else {
-          // 如果暂停播放，发送一次暂停状态的更新
-          const pauseData = {
-            type: 'update',
-            isPlay: false
-          };
-          window.api.sendLyric(JSON.stringify(pauseData));
-        }
-      }
-    }
-  );
-};
-
-// 在组件卸载时清理资源
-onUnmounted(() => {
-  stopLyricSync();
-});
-
 // 导出歌词解析函数供外部使用
 export { parseLyricsString };
 
-// 添加播放控制命令监听
-if (isElectron) {
-  windowData.electron.ipcRenderer.on('lyric-control-back', (_, command: string) => {
-    switch (command) {
-      case 'playpause':
-        if (getPlayerStore().playMusic?.id) {
-          void getPlayerStore().setPlay({ ...getPlayerStore().playMusic });
-        }
-        break;
-      case 'prev':
-        getPlayerStore().prevPlay();
-        break;
-      case 'next':
-        getPlayerStore().nextPlay();
-        break;
-      case 'close':
-        isLyricWindowOpen.value = false; // 确保状态更新
-        break;
-      default:
-        console.log('Unknown command:', command);
-        break;
-    }
-  });
-}
 
 // 在组件挂载时设置监听器
 export const initAudioListeners = async () => {
@@ -956,20 +651,6 @@ export const initAudioListeners = async () => {
     // 初始化音频监听器
     setupAudioListeners();
 
-    // 监听歌词窗口事件
-    if (isElectron) {
-      window.api.onLyricWindowClosed(() => {
-        isLyricWindowOpen.value = false;
-      });
-      window.api.onLyricWindowReady(async () => {
-        if (!isLyricWindowOpen.value) return;
-        // 窗口加载完成时再兜底加载一次, 防止 openLyric 阶段 lyric 字段尚未到位
-        if (lrcArray.value.length === 0 && playMusic.value?.id) {
-          await ensureLyricsLoaded(true);
-        }
-        sendLyricToWin();
-      });
-    }
 
     // 获取最新的音频实例
     const finalSound = audioService.getCurrentSound();

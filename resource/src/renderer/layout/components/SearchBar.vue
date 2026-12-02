@@ -99,11 +99,6 @@
     </div>
 
     <!-- 下载按钮 -->
-    <button v-if="showDownloadButton" class="action-btn" @click="navigateToDownloads">
-      <n-badge :value="downloadingCount" :max="99" :show="downloadingCount > 0" :offset="[-2, 2]">
-        <i class="ri-download-cloud-2-line" />
-      </n-badge>
-    </button>
 
     <!-- 心动模式按钮 -->
     <n-tooltip v-if="showIntelligenceBtn" trigger="hover">
@@ -154,27 +149,6 @@
           <div class="menu-row" @click="selectItem('set')">
             <i class="ri-settings-3-line" /><span>{{ t('comp.searchBar.set') }}</span>
           </div>
-          <div v-if="isElectron" class="menu-row">
-            <i class="ri-zoom-in-line" /><span>{{ t('comp.searchBar.zoom') }}</span>
-            <div class="zoom-ctrl ml-auto">
-              <button class="zoom-btn" @click.stop="decreaseZoom">
-                <i class="ri-subtract-line" />
-              </button>
-              <n-tooltip trigger="hover">
-                <template #trigger>
-                  <span
-                    class="zoom-val"
-                    :class="{ 'zoom-val--100': isZoom100() }"
-                    @click.stop="resetZoom"
-                  >
-                    {{ Math.round(zoomFactor * 100) }}%
-                  </span>
-                </template>
-                {{ isZoom100() ? t('comp.searchBar.zoom100') : t('comp.searchBar.resetZoom') }}
-              </n-tooltip>
-              <button class="zoom-btn" @click.stop="increaseZoom"><i class="ri-add-line" /></button>
-            </div>
-          </div>
           <div class="menu-row">
             <i :class="isDark ? 'ri-moon-line' : 'ri-sun-line'" />
             <span>{{ t('comp.searchBar.theme') }}</span>
@@ -183,16 +157,13 @@
               <template #unchecked><i class="ri-sun-line text-[10px]" /></template>
             </n-switch>
           </div>
-          <div class="menu-row" @click="restartApp">
-            <i class="ri-restart-line" /><span>{{ t('comp.searchBar.restart') }}</span>
-          </div>
           <div class="menu-row" @click="selectItem('refresh')">
             <i class="ri-refresh-line" /><span>{{ t('comp.searchBar.refresh') }}</span>
           </div>
           <div class="menu-sep" />
           <div class="menu-row">
             <i class="ri-information-line" /><span>{{ t('comp.searchBar.currentVersion') }}</span>
-            <span class="ver-chip ml-auto">{{ updateInfo.currentVersion }}</span>
+            <span class="ver-chip ml-auto">{{ config.version }}</span>
           </div>
         </div>
       </div>
@@ -210,15 +181,12 @@ import { getSearchKeyword } from '@/api/home';
 import { getUserDetail } from '@/api/login';
 import { getSearchSuggestions } from '@/api/search';
 import { SEARCH_TYPES, USER_SET_OPTIONS } from '@/const/bar-const';
-import { useZoom } from '@/hooks/useZoom';
-import { useDownloadStore } from '@/store/modules/download';
 import { useIntelligenceModeStore } from '@/store/modules/intelligenceMode';
 import { useNavTitleStore } from '@/store/modules/navTitle';
 import { useSearchStore } from '@/store/modules/search';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { getImgUrl, isElectron } from '@/utils';
-import { checkUpdate, UpdateResult } from '@/utils/update';
 
 import config from '../../../../package.json';
 
@@ -232,16 +200,6 @@ const userSetOptions = ref(USER_SET_OPTIONS);
 const { t, locale } = useI18n();
 
 const intelligenceModeStore = useIntelligenceModeStore();
-const downloadStore = useDownloadStore();
-const downloadingCount = computed(() => downloadStore.downloadingCount);
-const navigateToDownloads = () => {
-  router.push('/downloads');
-};
-const showDownloadButton = computed(
-  () =>
-    isElectron && (settingsStore.setData?.alwaysShowDownloadButton || downloadingCount.value > 0)
-);
-const { zoomFactor, initZoomFactor, increaseZoom, decreaseZoom, resetZoom, isZoom100 } = useZoom();
 
 // ── 心动模式 ─────────────────────────────────────────
 const isIntelligenceMode = computed(() => intelligenceModeStore.isIntelligenceMode);
@@ -445,7 +403,6 @@ watchEffect(() => {
     : USER_SET_OPTIONS.filter((i) => i.key !== 'logout');
 });
 
-const restartApp = () => window.electron.ipcRenderer.send('restart');
 const toLogin = () => router.push('/user');
 
 const isDark = computed({
@@ -470,26 +427,9 @@ const selectItem = (key: string) => {
   }
 };
 
-const updateInfo = ref<UpdateResult>({
-  hasUpdate: false,
-  latestVersion: '',
-  currentVersion: config.version,
-  releaseInfo: null
-});
-const checkForUpdates = async () => {
-  try {
-    const r = await checkUpdate(config.version);
-    if (r) updateInfo.value = r;
-  } catch (e) {
-    void e; // 更新检查失败时静默处理
-  }
-};
-
 onMounted(() => {
   loadHotSearch();
   loadPage();
-  checkForUpdates();
-  isElectron && initZoomFactor();
 });
 </script>
 

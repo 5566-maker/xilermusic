@@ -42,8 +42,6 @@ const emits = defineEmits([
   'select',
   'play',
   'play-next',
-  'download',
-  'download-lyric',
   'add-to-playlist',
   'toggle-favorite',
   'toggle-dislike',
@@ -163,14 +161,8 @@ const dropdownOptions = computed<MenuOption[]>(() => {
       key: 'd1'
     },
     {
-      label: t('songItem.menu.download'),
-      key: 'download',
-      icon: () => h('i', { class: 'iconfont ri-download-line' })
     },
     {
-      label: t('songItem.menu.downloadLyric'),
-      key: 'downloadLyric',
-      icon: () => h('i', { class: 'iconfont ri-file-text-line' })
     },
     {
       // 不做灰色禁用：点击时提示不可用原因，避免用户不知道"为什么用不了"（#706）
@@ -221,12 +213,6 @@ const handleSelect = (key: string | number) => {
   emits('update:show', false);
 
   switch (key) {
-    case 'download':
-      emits('download');
-      break;
-    case 'downloadLyric':
-      emits('download-lyric');
-      break;
     case 'playNext':
       emits('play-next');
       break;

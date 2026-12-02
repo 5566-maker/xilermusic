@@ -8,7 +8,6 @@ import { resolveSong } from '@/services/musicSource/resolver';
 import { playbackRequestManager } from '@/services/playbackRequestManager';
 import { useSettingsStore } from '@/store';
 import type { ILyric, ILyricText, IWordData, SongResult } from '@/types/music';
-import { isElectron } from '@/utils';
 import { parseLyrics as parseYrcLyrics } from '@/utils/yrcParser';
 
 const { message } = createDiscreteApi(['message']);
@@ -38,48 +37,12 @@ const warnIfNoSourceConfigured = (): void => {
   }
 };
 
-type DiskCacheResolveResult = {
-  url?: string;
-  cached?: boolean;
-  queued?: boolean;
-};
 
-const getSongArtistText = (songData: SongResult): string => {
-  if (songData?.ar?.length) {
-    return songData.ar.map((artist) => artist.name).join(' / ');
-  }
-
-  if (songData?.song?.artists?.length) {
-    return songData.song.artists.map((artist) => artist.name).join(' / ');
-  }
-
-  return '';
-};
 
 const resolveCachedPlaybackUrl = async (
   url: string | null | undefined,
-  songData: SongResult
+  _songData: SongResult
 ): Promise<string | null | undefined> => {
-  if (!url || !isElectron || !/^https?:\/\//i.test(url)) {
-    return url;
-  }
-
-  try {
-    const result = (await window.electron.ipcRenderer.invoke('resolve-cached-music-url', {
-      songId: Number(songData.id),
-      source: songData.source,
-      url,
-      title: songData.name,
-      artist: getSongArtistText(songData)
-    })) as DiskCacheResolveResult;
-
-    if (result?.url) {
-      return result.url;
-    }
-  } catch (error) {
-    console.warn('解析缓存播放地址失败，回退到在线地址:', error);
-  }
-
   return url;
 };
 
@@ -198,23 +161,11 @@ export const loadLrc = async (id: string | number): Promise<ILyric> => {
     const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
     let lyricData: any;
 
-    if (isElectron) {
-      try {
-        lyricData = await window.electron.ipcRenderer.invoke('get-cached-lyric', numericId);
-      } catch (error) {
-        console.warn('读取磁盘歌词缓存失败:', error);
-      }
-    }
 
     if (!lyricData) {
       const { data } = await getMusicLrc(numericId);
       lyricData = data;
 
-      if (isElectron && lyricData) {
-        void window.electron.ipcRenderer
-          .invoke('cache-lyric', numericId, lyricData)
-          .catch((error) => console.warn('写入磁盘歌词缓存失败:', error));
-      }
     }
 
     const data = lyricData ?? {};

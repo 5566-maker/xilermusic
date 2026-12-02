@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useMessage } from 'naive-ui';
-import { onBeforeUnmount, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getUserDetail } from '@/api/login';
@@ -67,49 +66,13 @@ const autoGetCookie = () => {
   }
 
   message.info(t('login.message.autoGetCookieTip'));
-  window.electron.ipcRenderer.send('open-login');
 };
 
 // 监听Cookie接收
-const handleCookieReceived = async (_event: any, cookieValue: string) => {
-  try {
-    // 设置Cookie到localStorage
-    localStorage.setItem('token', cookieValue);
-
-    // 验证Cookie有效性
-    const user = await getUserDetail();
-    if (user.data && user.data.profile) {
-      const successMsg = t('login.message.autoGetCookieSuccess');
-      message.success(successMsg);
-      emit('loginSuccess', user.data.profile, 'cookie');
-    } else {
-      localStorage.removeItem('token');
-      const errorMsg = t('login.message.autoGetCookieFailed');
-      message.error(errorMsg);
-      emit('loginError', errorMsg);
-    }
-  } catch (error) {
-    localStorage.removeItem('token');
-    const errorMsg = t('login.message.autoGetCookieFailed');
-    message.error(errorMsg);
-    emit('loginError', errorMsg);
-    console.error('自动获取Cookie失败:', error);
-  }
-};
 
 // 在组件挂载时添加监听器
-onMounted(() => {
-  if (isElectron) {
-    window.electron.ipcRenderer.on('send-cookies', handleCookieReceived);
-  }
-});
 
 // 在组件卸载时移除监听器
-onBeforeUnmount(() => {
-  if (isElectron) {
-    window.electron.ipcRenderer.removeAllListeners('send-cookies');
-  }
-});
 </script>
 
 <template>
