@@ -116,6 +116,76 @@ function proxyToApi(req, res, apiPath) {
   req.pipe(upstream);
 }
 
+// LX 插件的同源 HTTP 桥接，认证由入口统一处理。
+async function proxyLxHttp(req, res) {
+  let timeoutId;
+  try {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const request = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const options = request.options || {};
+    const target = new URL(request.url);
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+      throw new Error('Only HTTP and HTTPS URLs are supported');
+    }
+    if (options.params && typeof options.params === 'object') {
+      for (const [key, value] of Object.entries(options.params)) {
+        if (value === null || value === undefined) continue;
+        if (Array.isArray(value)) {
+          value.forEach((item) => target.searchParams.append(key, String(item)));
+        } else if (typeof value === 'object') {
+          target.searchParams.set(key, JSON.stringify(value));
+        } else {
+          target.searchParams.set(key, String(value));
+        }
+      }
+    }
+
+    const method = String(options.method || 'GET').toUpperCase();
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      ...(options.headers || {})
+    };
+    const controller = new AbortController();
+    const fetchOptions = { method, headers, signal: controller.signal };
+    if (options.body !== undefined) {
+      fetchOptions.body = options.body;
+    } else if (options.data !== undefined && method !== 'GET' && method !== 'HEAD') {
+      if (typeof options.data === 'string') {
+        fetchOptions.body = options.data;
+      } else {
+        fetchOptions.body = JSON.stringify(options.data);
+        headers['Content-Type'] = 'application/json';
+      }
+    } else if (options.form) {
+      fetchOptions.body = new URLSearchParams(options.form).toString();
+      headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    } else if (options.formData) {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(options.formData)) formData.append(key, value);
+      fetchOptions.body = formData;
+    }
+
+    timeoutId = setTimeout(() => controller.abort(), options.timeout || 30000);
+    const response = await fetch(target.toString(), fetchOptions);
+    const rawBody = await response.text();
+    let body = rawBody;
+    if ((response.headers.get('content-type') || '').includes('application/json') ||
+        rawBody.startsWith('{') || rawBody.startsWith('[')) {
+      try { body = JSON.parse(rawBody); } catch { /* 保留原文 */ }
+    }
+    const responseHeaders = {};
+    response.headers.forEach((value, key) => { responseHeaders[key] = value; });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ statusCode: response.status, headers: responseHeaders, body }));
+  } catch (err) {
+    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ code: 502, msg: err.message }));
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 // ─── 4. 静态文件 ────────────────────────────────────────────────────────
 function serveStatic(req, res, urlPath) {
   let filePath = path.join(ROOT, urlPath);
@@ -211,6 +281,11 @@ async function main() {
       urlPath = decodeURIComponent(req.url.split('?')[0]);
     } catch {
       urlPath = req.url.split('?')[0];
+    }
+
+    if (urlPath === '/lx-http' && req.method === 'POST') {
+      proxyLxHttp(req, res);
+      return;
     }
 
     // /api/xxx → 内部 /xxx

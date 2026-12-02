@@ -16,6 +16,8 @@ import { createApp } from 'vue';
 import i18n from '@/../i18n/renderer';
 import router from '@/router';
 import pinia from '@/store';
+import { seedDefaultLxSource } from '@/services/musicSource/seedDefaultLxSource';
+import { installWebApiShim } from '@/utils/webApiShim';
 import { isElectron } from '@/utils';
 
 import App from './App.vue';
@@ -30,6 +32,8 @@ if (!isElectron && import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
+installWebApiShim();
+
 const app = createApp(App);
 
 Object.keys(directives).forEach((key: string) => {
@@ -37,6 +41,7 @@ Object.keys(directives).forEach((key: string) => {
 });
 
 app.use(pinia);
+seedDefaultLxSource();
 app.use(router);
 app.use(i18n as any);
 app.mount('#app');
