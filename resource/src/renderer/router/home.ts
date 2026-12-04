@@ -62,7 +62,6 @@ const layoutRouter = [
       icon: 'icon-recordfill',
       keepAlive: true,
       isMobile: true,
-      back: true,
       hideInSidebar: true
     },
     component: () => import('@/views/mv/index.vue')
@@ -74,8 +73,7 @@ const layoutRouter = [
       title: 'podcast.podcast',
       icon: 'ri-radio-fill',
       keepAlive: true,
-      isMobile: true,
-      back: true
+      isMobile: true
     },
     component: () => import('@/views/podcast/index.vue')
   },
