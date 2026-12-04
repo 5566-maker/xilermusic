@@ -5,7 +5,7 @@
         <!-- Hero Section -->
         <div class="mb-10">
           <h1
-            class="text-3xl md:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white mb-2"
+            class="text-2xl md:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white mb-2"
           >
             {{ t('comp.toplist') }}
           </h1>

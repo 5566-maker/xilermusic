@@ -88,8 +88,20 @@ defineExpose({ scrollbarRef, scrollTo });
   background: inherit;
 }
 
-/* 移动端：收紧页面大标题与顶栏之间的间距（桌面保持 pt-6 不变） */
+/* 移动端：收紧标题区三处间隙（桌面保持原样） */
+/* 间隙1：顶栏底边 → 大标题，12px → 6px；顺带把标题区底部 padding 清零（间隙3的一部分） */
 .mobile .sticky-page-header {
-  padding-top: 0.75rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0;
+}
+
+/* 间隙2：大标题 → 副标题，8px（mb-2）→ 4px */
+.mobile .sticky-page-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+/* 间隙3：副标题 → 分类 chip 行，header 底 padding 8px + chip 行上 padding 16px = 24px → 0 + 8px = 8px */
+.mobile .sticky-tabs :deep(.category-row) {
+  padding-top: 0.5rem;
 }
 </style>
