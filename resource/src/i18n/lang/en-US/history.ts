@@ -19,7 +19,6 @@ export default {
     cloud: 'Cloud Records'
   },
   getCloudRecordFailed: 'Failed to get cloud records',
-  needLogin: 'Please login with cookie to view cloud records',
   merging: 'Merging records...',
   noDescription: 'No description',
   noData: 'No records',

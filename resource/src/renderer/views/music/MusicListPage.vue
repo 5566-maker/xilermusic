@@ -128,26 +128,6 @@
                 <span>{{ t('comp.musicList.playAll') }}</span>
               </button>
 
-              <!-- Collect Button -->
-              <button
-                v-if="canCollect"
-                class="action-btn-pill flex items-center gap-1.5 md:gap-2 px-3.5 md:px-6 py-1.5 md:py-2.5 rounded-full font-semibold text-xs md:text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-sm border"
-                :class="
-                  isCollected
-                    ? 'bg-neutral-100 dark:bg-neutral-800 text-red-500 border-neutral-200 dark:border-neutral-700'
-                    : 'bg-neutral-50 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800'
-                "
-                @click="toggleCollect"
-              >
-                <i
-                  :class="isCollected ? 'ri-heart-fill' : 'ri-heart-line'"
-                  class="text-base md:text-lg"
-                />
-                <span>{{
-                  isCollected ? t('comp.musicList.cancelCollect') : t('comp.musicList.collect')
-                }}</span>
-              </button>
-
               <!-- Batch Actions -->
               <div
                 v-if="filteredSongs.length > 0 && isElectron"
@@ -314,24 +294,18 @@
 <script setup lang="ts">
 import { useMessage } from 'naive-ui';
 import PinyinMatch from 'pinyin-match';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import { getAlbum, getListDetail } from '@/api/list';
-import {
-  getMusicDetail,
-  subscribeAlbum,
-  subscribePlaylist,
-  updatePlaylistTracks
-} from '@/api/music';
+import { getMusicDetail, updatePlaylistTracks } from '@/api/music';
 import SongItem from '@/components/common/SongItem.vue';
 import { useScrollTitle } from '@/hooks/useScrollTitle';
-import { useMusicStore, usePlayerStore, useRecommendStore, useUserStore } from '@/store';
+import { useMusicStore, usePlayerStore, useRecommendStore } from '@/store';
 import { usePlayHistoryStore } from '@/store/modules/playHistory';
 import { SongResult } from '@/types/music';
 import { calculateAnimationDelay, getImgUrl, isElectron, isMobile } from '@/utils';
-import { getLoginErrorMessage, hasPermission } from '@/utils/auth';
 
 defineOptions({
   name: 'MusicList'
@@ -342,7 +316,6 @@ const route = useRoute();
 const playerStore = usePlayerStore();
 const musicStore = useMusicStore();
 const recommendStore = useRecommendStore();
-const userStore = useUserStore();
 const message = useMessage();
 const playHistoryStore = usePlayHistoryStore();
 
@@ -392,7 +365,7 @@ const fetchData = async () => {
           playlist.tracks || [],
           playlist.name,
           playlist,
-          playlist.creator?.userId === userStore.user?.userId
+          false
         );
       } else {
         message.error(t('common.loadFailed'));
@@ -439,8 +412,6 @@ const canRemove = computed(() => {
   return musicStore.canRemoveSong || false;
 });
 
-const canCollect = ref(false);
-const isCollected = ref(false);
 const pageSize = 200;
 const initialAnimateCount = 20; // 仅前 20 项有入场动画
 const displayedSongs = ref<SongResult[]>([]);
@@ -638,8 +609,6 @@ const handleRemoveSong = async (songId: number) => {
       displayedSongs.value = displayedSongs.value.filter((s) => s.id !== songId);
       completePlaylist.value = completePlaylist.value.filter((s) => s.id !== songId);
       musicStore.removeSongFromList(songId);
-      // 刷新用户歌单列表，让用户页的歌曲总数(trackCount)及时更新（#508）
-      userStore.initializePlaylist().catch(() => {});
     }
   } catch (error) {
     console.error('删除歌曲失败:', error);
@@ -722,42 +691,6 @@ const saveHistory = () => {
       playCount: listInfo.value.playCount,
       creator: listInfo.value.creator
     });
-  }
-};
-
-const toggleCollect = async () => {
-  if (!listInfo.value?.id || !hasPermission(true)) {
-    if (!listInfo.value?.id) return;
-    message.error(getLoginErrorMessage(true));
-    return;
-  }
-  const type = route.query.type as string;
-  try {
-    const tVal = isCollected.value ? 2 : 1;
-    const response =
-      type === 'album'
-        ? await subscribeAlbum({ t: tVal, id: listInfo.value.id })
-        : await subscribePlaylist({ t: tVal, id: listInfo.value.id });
-    if (response.data.code === 200) {
-      isCollected.value = !isCollected.value;
-      message.success(
-        t(
-          isCollected.value
-            ? 'comp.musicList.collectSuccess'
-            : 'comp.musicList.cancelCollectSuccess'
-        )
-      );
-      if (type === 'album') {
-        isCollected.value
-          ? userStore.addCollectedAlbum(listInfo.value.id)
-          : userStore.removeCollectedAlbum(listInfo.value.id);
-      } else {
-        listInfo.value.subscribed = isCollected.value;
-      }
-    }
-  } catch (error) {
-    console.error('操作收藏失败:', error);
-    message.error(t('comp.musicList.operationFailed'));
   }
 };
 
@@ -863,19 +796,6 @@ const scrollToTop = () => {
   scrollbarRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-const checkCollectionStatus = () => {
-  const type = route.query.type as string;
-  if (type === 'playlist' && listInfo.value?.id) {
-    canCollect.value = true;
-    isCollected.value = listInfo.value.subscribed || false;
-  } else if (type === 'album' && listInfo.value?.id) {
-    canCollect.value = true;
-    isCollected.value = userStore.isAlbumCollected(listInfo.value.id);
-  } else {
-    canCollect.value = false;
-  }
-};
-
 watch(
   songList,
   (newSongs) => {
@@ -886,12 +806,10 @@ watch(
       newSongs.forEach((s) => loadedIds.value.add(s.id));
     }
     hasMore.value = displayedSongs.value.length < total.value;
-    checkCollectionStatus();
   },
   { immediate: true }
 );
 
-onMounted(checkCollectionStatus);
 </script>
 
 <style scoped lang="scss">

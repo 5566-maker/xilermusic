@@ -116,24 +116,6 @@
                     <span>{{ t('search.button.playAll') }}</span>
                   </button>
 
-                  <!-- Subscribe Button -->
-                  <button
-                    class="subscribe-btn flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-sm"
-                    :class="
-                      isSubscribed
-                        ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200'
-                        : 'bg-primary/10 dark:bg-primary/20 text-primary border border-primary/20'
-                    "
-                    @click="handleSubscribe"
-                  >
-                    <i
-                      :class="isSubscribed ? 'ri-checkbox-circle-line' : 'ri-add-line'"
-                      class="text-lg"
-                    />
-                    <span>{{
-                      isSubscribed ? t('podcast.subscribed') : t('podcast.subscribe')
-                    }}</span>
-                  </button>
                 </div>
               </div>
             </section>
@@ -169,9 +151,9 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
-import { getDjDetail, getDjProgram, getDjSublist, subscribeDj } from '@/api/podcast';
+import { getDjDetail, getDjProgram } from '@/api/podcast';
 import ProgramList from '@/components/podcast/ProgramList.vue';
-import { usePlayerStore, usePlaylistStore, useUserStore } from '@/store';
+import { usePlayerStore, usePlaylistStore } from '@/store';
 import type { SongResult } from '@/types/music';
 import type { DjProgram, DjRadio } from '@/types/podcast';
 import { formatNumber, getImgUrl } from '@/utils';
@@ -191,12 +173,10 @@ const getMessage = () => {
 const route = useRoute();
 const playlistStore = usePlaylistStore();
 const playerStore = usePlayerStore();
-const userStore = useUserStore();
 
 // 本地状态
 const currentRadio = ref<DjRadio | null>(null);
 const currentPrograms = ref<DjProgram[]>([]);
-const subscribedRadioIds = ref<Set<number>>(new Set());
 const isLoading = ref(false);
 const loadingMore = ref(false);
 const offset = ref(0);
@@ -204,7 +184,6 @@ const limit = 30;
 
 const radioId = computed(() => Number(route.params.id));
 
-const isSubscribed = computed(() => subscribedRadioIds.value.has(radioId.value));
 
 const hasMore = computed(() => {
   if (!currentRadio.value) return false;
@@ -255,18 +234,6 @@ const loadPrograms = async (loadMore = false) => {
   }
 };
 
-// 加载订阅列表
-const loadSubscribedRadios = async () => {
-  if (!userStore.user) return;
-  try {
-    const res = await getDjSublist();
-    const radios = res.data?.djRadios || [];
-    subscribedRadioIds.value = new Set(radios.map((r: DjRadio) => r.id));
-  } catch (error) {
-    console.error('获取订阅列表失败:', error);
-  }
-};
-
 // 滚动加载更多
 const handleScroll = async (e: any) => {
   const { scrollTop, scrollHeight, clientHeight } = e.target;
@@ -301,39 +268,8 @@ const handlePlayAll = async () => {
   }
 };
 
-// 订阅/取消订阅
-const handleSubscribe = async () => {
-  if (!userStore.user) {
-    getMessage().warning(t('history.needLogin'));
-    return;
-  }
-
-  const isSubed = isSubscribed.value;
-
-  try {
-    await subscribeDj(radioId.value, isSubed ? 0 : 1);
-
-    // 更新本地订阅状态
-    if (isSubed) {
-      subscribedRadioIds.value.delete(radioId.value);
-    } else {
-      subscribedRadioIds.value.add(radioId.value);
-    }
-
-    // 更新电台订阅数
-    if (currentRadio.value && currentRadio.value.subCount !== undefined) {
-      currentRadio.value.subCount = Math.max(0, currentRadio.value.subCount + (isSubed ? -1 : 1));
-    }
-
-    getMessage().success(isSubed ? t('podcast.unsubscribed') : t('podcast.subscribeSuccess'));
-  } catch (error) {
-    console.error('订阅操作失败:', error);
-    getMessage().error(isSubed ? t('podcast.unsubscribeFailed') : t('podcast.subscribeFailed'));
-  }
-};
-
 onMounted(async () => {
-  await Promise.all([loadRadioDetail(), loadPrograms(), loadSubscribedRadios()]);
+  await Promise.all([loadRadioDetail(), loadPrograms()]);
 });
 </script>
 

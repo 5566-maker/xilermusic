@@ -10,7 +10,8 @@ export const useMenuStore = defineStore('menu', () => {
 
   const menus = computed(() => {
     return allMenus.value.filter((item) => {
-      if (item.meta?.hideInSidebar) {
+      // hideInSidebar 只针对桌面侧边栏；移动端底部 tab 由 isMobile 决定
+      if (item.meta?.hideInSidebar && !settingsStore.isMobile) {
         return false;
       }
       if (settingsStore.isMobile) {

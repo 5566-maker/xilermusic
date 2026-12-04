@@ -21,7 +21,6 @@ export default {
   noDescription: '説明なし',
   noData: '記録なし',
   getCloudRecordFailed: 'クラウド記録の取得に失敗しました',
-  needLogin: 'cookieを使用してログインしてクラウド記録を表示できます',
   merging: '記録を統合中...',
   heatmap: {
     title: '再生ヒートマップ',

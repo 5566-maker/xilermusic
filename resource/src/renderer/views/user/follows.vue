@@ -136,17 +136,14 @@ import { useRoute, useRouter } from 'vue-router';
 import { getUserFollows } from '@/api/user';
 import PlayBottom from '@/components/common/PlayBottom.vue';
 import { useScrollTitle } from '@/hooks/useScrollTitle';
-import { useUserStore } from '@/store/modules/user';
 import type { IUserFollow } from '@/types/user';
 import { getImgUrl } from '@/utils';
-import { checkLoginStatus as checkAuthStatus } from '@/utils/auth';
 
 defineOptions({
   name: 'UserFollows'
 });
 
 const { t } = useI18n();
-const userStore = useUserStore();
 const router = useRouter();
 const message = useMessage();
 const route = useRoute();
@@ -159,8 +156,6 @@ const hasMoreFollows = ref(false);
 const followListLoading = ref(false);
 const targetUserId = ref<number | null>(null);
 const targetUserName = ref<string>('');
-
-const user = computed(() => userStore.user);
 
 const titleElRef = ref<HTMLElement | null>(null);
 const followsTitle = computed(() =>
@@ -181,25 +176,12 @@ const checkTargetUser = () => {
     return true;
   }
 
-  return checkLoginStatus();
-};
-
-// 检查登录状态
-const checkLoginStatus = () => {
-  const loginInfo = checkAuthStatus();
-  if (!loginInfo.isLoggedIn) {
-    router.push('/login');
-    return false;
-  }
-  if (!userStore.user && loginInfo.user) {
-    userStore.setUser(loginInfo.user);
-  }
-  return true;
+  return false;
 };
 
 // 加载关注列表
 const loadFollowList = async () => {
-  const userId = targetUserId.value || user.value?.userId;
+  const userId = targetUserId.value;
   if (!userId) return;
 
   try {

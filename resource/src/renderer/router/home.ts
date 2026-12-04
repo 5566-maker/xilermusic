@@ -61,7 +61,7 @@ const layoutRouter = [
       title: 'comp.mv',
       icon: 'icon-recordfill',
       keepAlive: true,
-      isMobile: false,
+      isMobile: true,
       back: true,
       hideInSidebar: true
     },
@@ -74,7 +74,7 @@ const layoutRouter = [
       title: 'podcast.podcast',
       icon: 'ri-radio-fill',
       keepAlive: true,
-      isMobile: false,
+      isMobile: true,
       back: true
     },
     component: () => import('@/views/podcast/index.vue')
@@ -89,18 +89,6 @@ const layoutRouter = [
       keepAlive: true,
       isMobile: true
     }
-  },
-  {
-    path: '/user',
-    name: 'user',
-    meta: {
-      title: 'comp.user',
-      icon: 'icon-Profile',
-      keepAlive: true,
-      noScroll: true,
-      isMobile: true
-    },
-    component: () => import('@/views/user/index.vue')
   },
   {
     path: '/set',

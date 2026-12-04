@@ -29,7 +29,6 @@ export default {
     private: '私人',
     public: '公開',
     count: '首歌曲',
-    loginFirst: '請先登入',
     getPlaylistFailed: '取得播放清單失敗',
     inputPlaylistName: '請輸入播放清單名稱'
   },
@@ -171,9 +170,6 @@ export default {
     }
   },
   searchBar: {
-    login: '登入',
-    toLogin: '去登入',
-    logout: '登出',
     set: '設定',
     theme: '主題',
     restart: '重新啟動',

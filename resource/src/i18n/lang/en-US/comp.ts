@@ -29,7 +29,6 @@ export default {
     private: 'Private',
     public: 'Public',
     count: 'songs',
-    loginFirst: 'Please login first',
     getPlaylistFailed: 'Get playlist failed',
     inputPlaylistName: 'Please enter the playlist name'
   },
@@ -178,9 +177,6 @@ export default {
     }
   },
   searchBar: {
-    login: 'Login',
-    toLogin: 'To Login',
-    logout: 'Logout',
     set: 'Settings',
     theme: 'Theme',
     restart: 'Restart',

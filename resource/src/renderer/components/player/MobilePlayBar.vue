@@ -128,16 +128,23 @@ watch(
 
 <style lang="scss" scoped>
 .mobile-play-bar {
-  @apply absolute bottom-[76px] left-0 w-full flex flex-col;
+  @apply absolute bottom-0 left-0 w-full flex flex-col;
   z-index: 10000;
   animation-duration: 0.3s !important;
   transition: all 0.3s ease;
 
+  /* 贴底：紧贴底部 tab 栏上沿（tab 内容高 34px + 安全区），无间隙 */
   &.is-menu-show {
-    bottom: calc(var(--safe-area-inset-bottom, 0) + 66px);
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px));
   }
+  /* 无 tab 栏时直接贴屏幕底边，安全区由播放条自身内边距承担 */
   &.is-menu-hide {
-    bottom: calc(var(--safe-area-inset-bottom, 0) + 10px);
+    bottom: 0;
+
+    .mobile-mini-controls {
+      height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
   }
 
   &.play-bar-expanded {
@@ -154,7 +161,7 @@ watch(
   }
 
   &.play-bar-mini {
-    @apply h-14 py-0;
+    @apply py-0;
   }
 
   // 进度条
@@ -253,7 +260,8 @@ watch(
 
   // Mini模式样式
   .mobile-mini-controls {
-    @apply flex items-center justify-between pr-4 mx-3 h-12 rounded-full bg-light-100 dark:bg-dark-100 shadow-lg;
+    /* 贴底式：左右无间隙、无圆角无阴影，与 tab 栏视觉无缝 */
+    @apply flex items-center justify-between px-4 h-14 w-full bg-light-100 dark:bg-dark-100 border-t border-gray-200 dark:border-gray-800;
 
     .mini-song-info {
       @apply flex items-center flex-1 min-w-0 cursor-pointer;

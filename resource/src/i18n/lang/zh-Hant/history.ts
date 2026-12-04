@@ -19,7 +19,6 @@ export default {
     cloud: '雲端記錄'
   },
   getCloudRecordFailed: '取得雲端記錄失敗',
-  needLogin: '請使用cookie登入以查看雲端記錄',
   merging: '正在合併記錄...',
   noDescription: '暫無描述',
   noData: '暫無記錄',

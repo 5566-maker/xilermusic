@@ -29,7 +29,6 @@ export default {
     private: 'プライベート',
     public: 'パブリック',
     count: '曲',
-    loginFirst: 'まずログインしてください',
     getPlaylistFailed: 'プレイリストの取得に失敗しました',
     inputPlaylistName: 'プレイリスト名を入力してください'
   },
@@ -178,9 +177,6 @@ export default {
     }
   },
   searchBar: {
-    login: 'ログイン',
-    toLogin: 'ログインへ',
-    logout: 'ログアウト',
     set: '設定',
     theme: 'テーマ',
     restart: '再起動',

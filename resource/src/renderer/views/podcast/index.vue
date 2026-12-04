@@ -15,7 +15,7 @@
     <!-- Dashboard View -->
     <div v-if="currentCategoryId === -1" class="space-y-10">
       <!-- My Subscriptions -->
-      <section v-if="userStore.user && subscribedRadios.length > 0">
+      <section v-if="subscribedRadios.length > 0">
         <div class="mb-6 flex items-center gap-3">
           <h2 class="text-xl font-bold tracking-tight text-neutral-900 md:text-2xl dark:text-white">
             {{ t('podcast.mySubscriptions') }}
@@ -163,12 +163,11 @@ import {
   getDjCategoryList,
   getDjRadioHot,
   getDjRecommend,
-  getDjSublist,
   getDjTodayPerfered
 } from '@/api/podcast';
 import StickyTabPage from '@/components/common/StickyTabPage.vue';
 import RadioCard from '@/components/podcast/RadioCard.vue';
-import { usePlayerStore, usePlaylistStore, useUserStore } from '@/store';
+import { usePlayerStore, usePlaylistStore } from '@/store';
 import type { DjCategory, DjProgram, DjRadio } from '@/types/podcast';
 import { calculateAnimationDelay, formatNumber, getImgUrl, secondToMinute } from '@/utils';
 import { mapDjProgramToSongResult } from '@/utils/podcastUtils';
@@ -186,7 +185,6 @@ const router = useRouter();
 const route = useRoute();
 const playlistStore = usePlaylistStore();
 const playerStore = usePlayerStore();
-const userStore = useUserStore();
 const pageRef = ref();
 
 const currentCategoryId = ref(-1);
@@ -308,22 +306,11 @@ const loadTodayPerfered = async () => {
   }
 };
 
-const loadSubscribedRadios = async () => {
-  if (!userStore.user) return;
-  try {
-    const res = await getDjSublist();
-    subscribedRadios.value = res.data?.djRadios || [];
-  } catch (error) {
-    console.error('获取订阅列表失败:', error);
-  }
-};
-
 const loadDashboard = async () => {
   await Promise.all([
     loadCategories(),
     loadRecommendRadios(),
-    loadTodayPerfered(),
-    loadSubscribedRadios()
+    loadTodayPerfered()
   ]);
 };
 
@@ -346,17 +333,6 @@ watch(
     if (newId !== currentCategoryId.value) {
       currentCategoryId.value = newId;
       await loadData(newId);
-    }
-  }
-);
-
-watch(
-  () => userStore.user,
-  async (user) => {
-    if (user) {
-      await loadSubscribedRadios();
-    } else {
-      subscribedRadios.value = [];
     }
   }
 );

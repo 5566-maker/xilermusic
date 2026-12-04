@@ -29,7 +29,6 @@ export default {
     private: '私密',
     public: '公开',
     count: '首歌曲',
-    loginFirst: '请先登录',
     getPlaylistFailed: '获取歌单失败',
     inputPlaylistName: '请输入歌单名称'
   },
@@ -171,9 +170,6 @@ export default {
     }
   },
   searchBar: {
-    login: '登录',
-    toLogin: '去登录',
-    logout: '退出登录',
     set: '设置',
     theme: '主题',
     restart: '重启',

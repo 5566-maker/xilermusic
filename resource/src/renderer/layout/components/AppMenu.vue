@@ -181,6 +181,8 @@ const toggleMenu = () => {
     bottom: 0;
     left: 0;
     z-index: 99999;
+    /* 底部只保留 iPhone 安全区本身，不再叠加额外 padding/margin */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     @apply bg-light dark:bg-black border-none border-gray-200 dark:border-gray-700;
 
     &-header {
@@ -191,14 +193,15 @@ const toggleMenu = () => {
       @apply flex justify-between px-4;
       max-height: none !important; /* 移动端不限制高度 */
       overflow: visible !important; /* 移动端不需要滚动 */
+      padding-bottom: 0; /* 覆盖基础样式的 20px，避免 tab 栏下方多出空白 */
     }
 
     &-item {
       &-link {
-        @apply my-2 w-auto px-2;
+        @apply w-auto px-2;
         width: auto !important;
         margin-top: 8px;
-        margin-bottom: 8px;
+        margin-bottom: 0;
       }
     }
 

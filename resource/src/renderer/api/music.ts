@@ -1,6 +1,6 @@
 import { musicDB } from '@/hooks/MusicHook';
 import { resolveSong } from '@/services/musicSource/resolver';
-import { useSettingsStore, useUserStore } from '@/store';
+import { useSettingsStore } from '@/store';
 import type { ILyric } from '@/types/lyric';
 import type { SongResult } from '@/types/music';
 import request from '@/utils/request';
@@ -28,29 +28,8 @@ export const getMusicQualityDetail = (id: number) => {
 };
 
 // 根据音乐Id获取音乐播放URl
-export const getMusicUrl = async (id: number, isDownloaded: boolean = false) => {
-  const userStore = useUserStore();
+export const getMusicUrl = async (id: number, _isDownloaded: boolean = false) => {
   const settingStore = useSettingsStore();
-  // 判断是否登录
-  try {
-    if (userStore.user && isDownloaded && userStore.user.vipType !== 0) {
-      const url = '/song/download/url/v1';
-      const res = await request.get(url, {
-        params: {
-          id,
-          level: settingStore.setData.musicQuality || 'higher',
-          encodeType: settingStore.setData.musicQuality == 'lossless' ? 'aac' : 'flac',
-          cookie: `${localStorage.getItem('token')} os=pc;`
-        }
-      });
-
-      if (res.data.data.url) {
-        return { data: { data: [{ ...res.data.data }] } };
-      }
-    }
-  } catch (error) {
-    console.error('error', error);
-  }
 
   return await request.get('/song/url/v1', {
     params: {

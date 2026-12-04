@@ -2,7 +2,6 @@ export default {
   theme: 'テーマ',
   language: '言語',
   regard: 'について',
-  logout: 'ログアウト',
   sections: {
     basic: '基本設定',
     playback: '再生設定',
@@ -19,14 +18,6 @@ export default {
     manualTheme: '手動切り替え',
     language: '言語設定',
     languageDesc: '表示言語を切り替え',
-    tokenManagement: 'Cookie管理',
-    tokenManagementDesc: 'NetEase Cloud MusicログインCookieを管理',
-    tokenStatus: '現在のCookieステータス',
-    tokenSet: '設定済み',
-    tokenNotSet: '未設定',
-    setToken: 'Cookieを設定',
-    modifyToken: 'Cookieを変更',
-    clearToken: 'Cookieをクリア',
     font: 'フォント設定',
     fontDesc: 'フォントを選択します。前に配置されたフォントが優先されます',
     fontScope: {
@@ -268,7 +259,7 @@ export default {
       },
       user: {
         label: 'ユーザーデータ',
-        description: 'ログイン情報とユーザー関連データをクリア'
+        description: 'ユーザー関連データをクリア'
       },
       settings: {
         label: 'アプリ設定',
@@ -529,32 +520,4 @@ export default {
     saveSuccess: 'リモートコントロール設定を保存しました',
     accessInfo: 'リモートコントロールアクセスアドレス:'
   },
-  cookie: {
-    title: 'Cookie設定',
-    description: 'NetEase Cloud MusicのCookieを入力してください：',
-    placeholder: '完全なCookieを貼り付けてください...',
-    help: {
-      format: 'Cookieは通常「MUSIC_U=」で始まります',
-      source: 'ブラウザの開発者ツールのネットワークリクエストから取得できます',
-      storage: 'Cookie設定後、自動的にローカルストレージに保存されます'
-    },
-    action: {
-      save: 'Cookieを保存',
-      paste: '貼り付け',
-      clear: 'クリア'
-    },
-    validation: {
-      required: 'Cookieを入力してください',
-      format: 'Cookie形式が正しくない可能性があります。MUSIC_Uが含まれているか確認してください'
-    },
-    message: {
-      saveSuccess: 'Cookieの保存に成功しました',
-      saveError: 'Cookieの保存に失敗しました',
-      pasteSuccess: '貼り付けに成功しました',
-      pasteError: '貼り付けに失敗しました。手動でコピーしてください'
-    },
-    info: {
-      length: '現在の長さ：{length} 文字'
-    }
-  }
 };

@@ -98,54 +98,15 @@
       </n-popover>
     </div>
 
-    <!-- 下载按钮 -->
-
-    <!-- 心动模式按钮 -->
-    <n-tooltip v-if="showIntelligenceBtn" trigger="hover">
-      <template #trigger>
-        <button
-          class="action-btn"
-          :class="{ 'intelligence-active': isIntelligenceMode }"
-          @click="toggleIntelligenceMode"
-        >
-          <i class="ri-heart-pulse-line" />
-        </button>
-      </template>
-      {{
-        isIntelligenceMode
-          ? t('comp.searchBar.exitIntelligence')
-          : t('comp.searchBar.intelligenceMode')
-      }}
-    </n-tooltip>
-
-    <!-- 用户 -->
+    <!-- 菜单 -->
     <n-popover trigger="hover" placement="bottom-end" :show-arrow="false" raw>
       <template #trigger>
         <div class="user-btn">
-          <n-avatar
-            v-if="userStore.user"
-            circle
-            :size="26"
-            :src="getImgUrl(userStore.user.avatarUrl)"
-            class="cursor-pointer"
-            @click="selectItem('user')"
-          />
-          <span v-else class="login-label" @click="toLogin">{{ t('comp.searchBar.login') }}</span>
+          <i class="ri-settings-3-line text-[15px] text-gray-500 dark:text-gray-400" />
         </div>
       </template>
       <div class="user-menu">
-        <div v-if="userStore.user" class="user-menu-top" @click="selectItem('user')">
-          <n-avatar circle :size="30" :src="getImgUrl(userStore.user?.avatarUrl)" />
-          <span class="user-name">{{ userStore.user?.nickname }}</span>
-        </div>
-        <div v-if="userStore.user" class="menu-sep" />
         <div class="menu-list">
-          <div v-if="!userStore.user" class="menu-row" @click="toLogin">
-            <i class="ri-login-box-line" /><span>{{ t('comp.searchBar.toLogin') }}</span>
-          </div>
-          <div v-if="userStore.user" class="menu-row" @click="selectItem('logout')">
-            <i class="ri-logout-box-r-line" /><span>{{ t('comp.searchBar.logout') }}</span>
-          </div>
           <div class="menu-row" @click="selectItem('set')">
             <i class="ri-settings-3-line" /><span>{{ t('comp.searchBar.set') }}</span>
           </div>
@@ -173,20 +134,17 @@
 
 <script lang="ts" setup>
 import { useDebounceFn } from '@vueuse/core';
-import { computed, onMounted, ref, watch, watchEffect } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import { getSearchKeyword } from '@/api/home';
-import { getUserDetail } from '@/api/login';
 import { getSearchSuggestions } from '@/api/search';
-import { SEARCH_TYPES, USER_SET_OPTIONS } from '@/const/bar-const';
-import { useIntelligenceModeStore } from '@/store/modules/intelligenceMode';
+import { SEARCH_TYPES } from '@/const/bar-const';
 import { useNavTitleStore } from '@/store/modules/navTitle';
 import { useSearchStore } from '@/store/modules/search';
 import { useSettingsStore } from '@/store/modules/settings';
-import { useUserStore } from '@/store/modules/user';
-import { getImgUrl, isElectron } from '@/utils';
+import { isElectron } from '@/utils';
 
 import config from '../../../../package.json';
 
@@ -195,22 +153,7 @@ const route = useRoute();
 const navTitleStore = useNavTitleStore();
 const searchStore = useSearchStore();
 const settingsStore = useSettingsStore();
-const userStore = useUserStore();
-const userSetOptions = ref(USER_SET_OPTIONS);
 const { t, locale } = useI18n();
-
-const intelligenceModeStore = useIntelligenceModeStore();
-
-// ── 心动模式 ─────────────────────────────────────────
-const isIntelligenceMode = computed(() => intelligenceModeStore.isIntelligenceMode);
-const showIntelligenceBtn = computed(() => userStore.user && userStore.loginType === 'cookie');
-const toggleIntelligenceMode = async () => {
-  if (isIntelligenceMode.value) {
-    intelligenceModeStore.clearIntelligenceMode();
-  } else {
-    await intelligenceModeStore.playIntelligenceMode();
-  }
-};
 
 // ── Back button ───────────────────────────────────────
 const showBackButton = computed(() => {
@@ -383,27 +326,12 @@ const handleKeydown = (e: KeyboardEvent) => {
   }
 };
 
-// ── User / misc ───────────────────────────────────────
+// ── Misc ───────────────────────────────────────
 const loadHotSearch = async () => {
   const { data } = await getSearchKeyword();
   hotSearchKeyword.value = data.data.showKeyword;
   hotSearchValue.value = data.data.realkeyword;
 };
-const loadPage = async () => {
-  if (!localStorage.getItem('token')) return;
-  const { data } = await getUserDetail();
-  userStore.user =
-    data.profile || userStore.user || JSON.parse(localStorage.getItem('user') || '{}');
-  localStorage.setItem('user', JSON.stringify(userStore.user));
-};
-loadPage();
-watchEffect(() => {
-  userSetOptions.value = userStore.user
-    ? USER_SET_OPTIONS
-    : USER_SET_OPTIONS.filter((i) => i.key !== 'logout');
-});
-
-const toLogin = () => router.push('/user');
 
 const isDark = computed({
   get: () => settingsStore.theme === 'dark',
@@ -412,14 +340,8 @@ const isDark = computed({
 
 const selectItem = (key: string) => {
   switch (key) {
-    case 'logout':
-      userStore.handleLogout();
-      break;
     case 'set':
       router.push('/set');
-      break;
-    case 'user':
-      router.push('/user');
       break;
     case 'refresh':
       window.location.reload();
@@ -429,7 +351,6 @@ const selectItem = (key: string) => {
 
 onMounted(() => {
   loadHotSearch();
-  loadPage();
 });
 </script>
 
@@ -629,46 +550,6 @@ onMounted(() => {
   color: #38bdf8;
 }
 
-/* ── Action buttons ──────────────────────────────────── */
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  border: 1px solid #e5e7eb;
-  background: transparent;
-  color: #6b7280;
-  font-size: 15px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.dark .action-btn {
-  border-color: #374151;
-  color: #9ca3af;
-}
-.action-btn:hover {
-  color: #38bdf8;
-  border-color: #bbf7d0;
-  background: #f0fdf4;
-}
-.dark .action-btn:hover {
-  border-color: #166534;
-  background: rgba(56, 189, 248, 0.08);
-  color: #38bdf8;
-}
-.action-btn.intelligence-active {
-  color: #ec4899;
-  border-color: #fbcfe8;
-  background: #fdf2f8;
-}
-.dark .action-btn.intelligence-active {
-  color: #ec4899;
-  border-color: #831843;
-  background: rgba(236, 72, 153, 0.1);
-}
-
 /* ── User button ─────────────────────────────────────── */
 .user-btn {
   display: flex;
@@ -693,16 +574,6 @@ onMounted(() => {
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.12);
 }
 
-.login-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #6b7280;
-  padding: 0 8px;
-}
-.dark .login-label {
-  color: #9ca3af;
-}
-
 /* ── User menu ───────────────────────────────────────── */
 .user-menu {
   min-width: 220px;
@@ -717,33 +588,6 @@ onMounted(() => {
 .dark .user-menu {
   background: #111827;
   border-color: #1f2937;
-}
-
-.user-menu-top {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 12px 14px 10px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.user-menu-top:hover {
-  background: #f9fafb;
-}
-.dark .user-menu-top:hover {
-  background: #1f2937;
-}
-
-.user-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #111827;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dark .user-name {
-  color: #f3f4f6;
 }
 
 .menu-sep {

@@ -1,7 +1,5 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
-import { useUserStore } from '@/store/modules/user';
-
 import { getSetData, isElectron, isMobile } from '.';
 
 let setData: any = null;
@@ -85,11 +83,12 @@ request.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // 处理 301 状态码：登录态失效，重试同一请求无意义，清除登录信息后直接拒绝
+    // 处理 301 状态码：登录态失效，重试同一请求无意义，清除残留登录信息后直接拒绝
     if (error.response?.status === 301 && config.params?.noLogin !== true) {
-      // 使用 store mutation 清除用户信息
-      const userStore = useUserStore();
-      userStore.handleLogout();
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('loginType');
+      localStorage.removeItem('uidLogin');
       console.log('301 状态码：登录态已失效，已清除登录信息，不再重试');
       return Promise.reject(error);
     }

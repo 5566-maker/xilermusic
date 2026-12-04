@@ -47,7 +47,6 @@
         />
       </template>
     </div>
-    <playlist-drawer v-model="showPlaylistDrawer" :song-id="currentSongId" />
     <sleep-timer-top v-if="!settingsStore.isMobile" />
     <!-- 播放列表抽屉 -->
     <playing-list-drawer />
@@ -55,7 +54,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, provide } from 'vue';
 import { useRoute } from 'vue-router';
 
 import PlayBottom from '@/components/common/PlayBottom.vue';
@@ -94,7 +93,6 @@ const MobilePlayBar = defineAsyncComponent(() => import('@/components/player/Mob
 const PlayingListDrawer = defineAsyncComponent(
   () => import('@/components/player/PlayingListDrawer.vue')
 );
-const PlaylistDrawer = defineAsyncComponent(() => import('@/components/common/PlaylistDrawer.vue'));
 
 const playerStore = usePlayerStore();
 const settingsStore = useSettingsStore();
@@ -119,30 +117,7 @@ const isPhone = computed(() => settingsStore.isMobile);
 onMounted(() => {
   settingsStore.initializeSettings();
   settingsStore.initializeTheme();
-
-  // Mini 模式下点了"添加到歌单"会记录歌曲并恢复主窗口，这里接力打开抽屉（#504）
-  const pendingSongId = localStorage.getItem('pendingAddToPlaylistSongId');
-  if (pendingSongId) {
-    localStorage.removeItem('pendingAddToPlaylistSongId');
-    nextTick(() => {
-      openPlaylistDrawer(Number(pendingSongId));
-    });
-  }
 });
-
-const showPlaylistDrawer = ref(false);
-const currentSongId = ref<number | undefined>();
-
-// 提供一个方法来打开歌单抽屉
-const openPlaylistDrawer = (songId: number, isOpen: boolean = true) => {
-  currentSongId.value = songId;
-  showPlaylistDrawer.value = isOpen;
-  playerStore.setMusicFull(false);
-  playerStore.setPlayListDrawerVisible(!isOpen);
-};
-
-// 将方法提供给全局
-provide('openPlaylistDrawer', openPlaylistDrawer);
 </script>
 
 <style lang="scss" scoped>

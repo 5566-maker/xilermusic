@@ -236,7 +236,7 @@ watch(
     const base = tinycolor(color || '');
 
     // 主色过暗、过灰时回退到 CSS 里的默认环境光，避免背景发黑
-    if (!base.isValid() || base.getBrightness() < 22 || base.getSaturation() < 8) {
+    if (!base.isValid() || base.getBrightness() < 22 || base.toHsl().s * 100 < 8) {
       root.style.removeProperty('--ambient-a');
       root.style.removeProperty('--ambient-b');
       root.style.removeProperty('--ambient-c');

@@ -45,7 +45,6 @@ export const neteaseProvider: MusicSourceProvider = {
   builtin: true,
   available: true,
   resolve: async (song: SongResult, _quality: string, options) => {
-    // 下载场景走 VIP 下载口（getMusicUrl 内部按 isDownloaded 判定）
     const res = await getMusicUrl(song.id as number, Boolean(options?.isDownload));
     const detail = res?.data?.data?.[0];
     if (!detail?.url || detail.freeTrialInfo) return null;

@@ -29,7 +29,6 @@ export default {
     private: '비공개',
     public: '공개',
     count: '곡',
-    loginFirst: '먼저 로그인해주세요',
     getPlaylistFailed: '플레이리스트 가져오기 실패',
     inputPlaylistName: '플레이리스트 이름을 입력해주세요'
   },
@@ -177,9 +176,6 @@ export default {
     }
   },
   searchBar: {
-    login: '로그인',
-    toLogin: '로그인하기',
-    logout: '로그아웃',
     set: '설정',
     theme: '테마',
     restart: '재시작',

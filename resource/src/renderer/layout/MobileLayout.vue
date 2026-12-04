@@ -23,13 +23,12 @@
       <app-menu class="mobile-menu" :menus="menuStore.menus" />
     </div>
     <!-- 其他弹窗/抽屉 -->
-    <playlist-drawer v-model="showPlaylistDrawer" :song-id="currentSongId" />
     <playing-list-drawer />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, provide, ref } from 'vue';
+import { computed, defineAsyncComponent, provide } from 'vue';
 import { useRoute } from 'vue-router';
 
 import homeRouter from '@/router/home';
@@ -43,7 +42,6 @@ const MobilePlayBar = defineAsyncComponent(() => import('@/components/player/Mob
 const PlayingListDrawer = defineAsyncComponent(
   () => import('@/components/player/PlayingListDrawer.vue')
 );
-const PlaylistDrawer = defineAsyncComponent(() => import('@/components/common/PlaylistDrawer.vue'));
 
 const props = defineProps<{
   isPhone: boolean;
@@ -79,19 +77,7 @@ const keepAliveInclude = computed(() => {
     .filter(Boolean);
 });
 
-// 歌单抽屉
-const showPlaylistDrawer = ref(false);
-const currentSongId = ref<number | undefined>();
 
-// 提供打开歌单抽屉的方法
-const openPlaylistDrawer = (songId: number, isOpen: boolean = true) => {
-  currentSongId.value = songId;
-  showPlaylistDrawer.value = isOpen;
-  playerStore.setMusicFull(false);
-  playerStore.setPlayListDrawerVisible(!isOpen);
-};
-
-provide('openPlaylistDrawer', openPlaylistDrawer);
 </script>
 
 <style lang="scss" scoped>
@@ -105,15 +91,16 @@ provide('openPlaylistDrawer', openPlaylistDrawer);
 .mobile-content {
   @apply flex-1 overflow-auto;
 
-  // // 只有底部菜单
-  // &.has-bottom-menu:not(.has-player) {
-  //   padding-bottom: calc(60px + var(--safe-area-inset-bottom, 0px));
-  // }
+  // 播放条贴底悬浮在内容区下沿：给内容留出播放条高度，最后一项不被遮挡
+  // （底部 tab 栏在布局流内，内容区本身止于其上沿，无需再叠加）
+  &.has-player {
+    padding-bottom: 56px;
+  }
 
-  // // 只有播放栏
-  // &.has-player:not(.has-bottom-menu) {
-  //   padding-bottom: calc(70px + var(--safe-area-inset-bottom, 0px));
-  // }
+  // 无 tab 栏时播放条贴屏幕底边，还要算上它自身的安全区内边距
+  &.has-player:not(.has-bottom-menu) {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .mobile-page {
@@ -130,3 +117,4 @@ provide('openPlaylistDrawer', openPlaylistDrawer);
   @apply w-full;
 }
 </style>
+
